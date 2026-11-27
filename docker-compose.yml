@@ -1,0 +1,16 @@
+# Local PostgreSQL for development. In production use a managed database (Neon, Supabase, RDS...).
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: stylo3-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stylo3
+      POSTGRES_PASSWORD: stylo3_dev_password
+      POSTGRES_DB: stylo3
+    ports:
+      - "5433:5432"
+    volumes:
+      - stylo3-db:/var/lib/postgresql/data
+volumes:
+  stylo3-db:

@@ -1,0 +1,1805 @@
+{
+ "source": "Stylo3 service & pricing & retail product.xlsx",
+ "items": [
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "classic Haircut",
+   "category": "Hair Cut",
+   "price": 399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 2"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Trim / Regular Shave",
+   "category": "Hair Cut",
+   "price": 99.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 3"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Beard Trim",
+   "category": "Beard",
+   "price": 99.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 4"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Beard Groom",
+   "category": "Beard",
+   "price": 149.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 5"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Threading",
+   "category": "Threading",
+   "price": 40.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 6"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Root Touch-Up",
+   "category": "Hair Colour",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 7"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Global Colour",
+   "category": "Hair Colour",
+   "price": 999.0,
+   "priceMax": 1999.0,
+   "priceText": "999 - 1999",
+   "source": "Men service & pricing row 8"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Streaks ( with prelightening)",
+   "category": "Hair Colour",
+   "price": 399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 9"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Streaks (without prelightening)",
+   "category": "Hair Colour",
+   "price": 299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 10"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Dye / Beard Dye",
+   "category": "Hair Colour",
+   "price": 599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 11"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Anti-Frizz Spa",
+   "category": "Hair Spa",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 12"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Anti-Dandruff Spa",
+   "category": "Hair Spa",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 13"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Strengthening Spa",
+   "category": "Hair Spa",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 14"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Deep Nourishing Spa",
+   "category": "Hair Spa",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 15"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Classic Oil Hair Spa",
+   "category": "Hair Spa",
+   "price": 599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 16"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Botox",
+   "category": "Chemical Treatments",
+   "price": 3999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 17"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Nanoplastia",
+   "category": "Chemical Treatments",
+   "price": 5999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 18"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Face Clean-Up",
+   "category": "Facials",
+   "price": 399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 19"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Detan Facial",
+   "category": "Facials",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 20"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Peel-Off ( Add-on)",
+   "category": "Facials",
+   "price": 199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 21"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hydra Facial ( Basic)",
+   "category": "Facials",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 22"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Anti-Ageing Facial",
+   "category": "Facials",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 23"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Brightening Facial",
+   "category": "Facials",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 24"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Korean Glass Facial",
+   "category": "Facials",
+   "price": 3499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 25"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Bleach",
+   "category": "Facials",
+   "price": 400.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 26"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Bridal Facial - Enhanced Glow",
+   "category": "Facials",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 27"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Bridal Facial - Shine & Glow",
+   "category": "Facials",
+   "price": 2600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 28"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Acne Control",
+   "category": "Facials",
+   "price": 1600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 29"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Depigmentation",
+   "category": "Facials",
+   "price": 1600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 30"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hydra Facial",
+   "category": "Facials",
+   "price": 3999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 31"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Oil Control & Pore Refining Therapy",
+   "category": "Facials",
+   "price": 4599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 32"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Skin Detox",
+   "category": "Facials",
+   "price": 1600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 33"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Vitamin C Brightening Facial",
+   "category": "Facials",
+   "price": 2499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 34"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Contour Define Facial",
+   "category": "Facials",
+   "price": 2199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 35"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Classic Manicure",
+   "category": "Manicure",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 36"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Premium (Bombshell) Manicure",
+   "category": "Manicure",
+   "price": 799.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 37"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Luxury Candle Spa Manicure",
+   "category": "Manicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 38"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Dead Peel Marine Ritual Manicure",
+   "category": "Manicure",
+   "price": 799.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 39"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "De-Tan Manicure",
+   "category": "Manicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 40"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Marine Renewal Ritual Manicure",
+   "category": "Manicure",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 41"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Whitening & Glow Manicure",
+   "category": "Manicure",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 42"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Classic Pedicure",
+   "category": "Pedicure",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 43"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Premium (Bombshell) Pedicure",
+   "category": "Pedicure",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 44"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Luxury Candle Spa Pedicure",
+   "category": "Pedicure",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 45"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Luxury Candle Spa Pedicure",
+   "category": "Pedicure",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 46"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Heel Peel Treatment Pedicure",
+   "category": "Pedicure",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 47"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "De-Tan Pedicure",
+   "category": "Pedicure",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 48"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Marine Renewal Ritual Pedicure",
+   "category": "Pedicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 49"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Whitening & Glow Pedicure",
+   "category": "Pedicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 50"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair cut + Hair dye",
+   "category": "Combos",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 51"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Cut + Hair Color (Global)",
+   "category": "Combos",
+   "price": 1699.0,
+   "priceMax": 1999.0,
+   "priceText": "1699 - 1999",
+   "source": "Men service & pricing row 52"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair Cut + Root-touch up",
+   "category": "Combos",
+   "price": 899.0,
+   "priceMax": 1199.0,
+   "priceText": "899-1199",
+   "source": "Men service & pricing row 53"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Hair cut + Hair dye + Beard Trim + Beard Dye",
+   "category": "Combos",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 54"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Haircut + Classic Hairspa / Pedicure / Detan Facial",
+   "category": "Combos",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 55"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Haircut + Anti-dandruff spa/Hair-Strengthening Spa",
+   "category": "Combos",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 56"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Haircut + Wash + Detan facial / Detan Pack",
+   "category": "Combos",
+   "price": 699.0,
+   "priceMax": 899.0,
+   "priceText": "899/699",
+   "source": "Men service & pricing row 57"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "MEN",
+   "name": "Add on Peel-off with combo",
+   "category": "Combos",
+   "price": 99.0,
+   "priceMax": null,
+   "priceText": "plus 99",
+   "source": "Men service & pricing row 58"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "UNISEX",
+   "name": "Manicure + Pedicure",
+   "category": "Combos",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 59"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "UNISEX",
+   "name": "Detan Facial + Peel-Off mask",
+   "category": "Combos",
+   "price": 599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Men service & pricing row 60"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Haircut (U/V/Straight)",
+   "category": "Hair Cut",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 2"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Creative / New Look",
+   "category": "Hair Cut",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 3"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Creative / New Look",
+   "category": "Hair Cut",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 4"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Bangs Trim/ Length Trim",
+   "category": "Hair Cut",
+   "price": 199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 5"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Bangs Trim/ Length Trim",
+   "category": "Hair Cut",
+   "price": 299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 6"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Styling",
+   "category": "Hair Cut",
+   "price": 399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 7"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Styling",
+   "category": "Hair Cut",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 8"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Styling",
+   "category": "Hair Cut",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 9"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Threading",
+   "category": "Threading",
+   "price": 40.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 10"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Root Touch-Up",
+   "category": "Hair Colour",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 11"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Root Touch-Up",
+   "category": "Hair Colour",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 12"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Root Touch-Up",
+   "category": "Hair Colour",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 13"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Global Colour",
+   "category": "Hair Colour",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 14"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Global Colour",
+   "category": "Hair Colour",
+   "price": 3999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 15"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Global Colour",
+   "category": "Hair Colour",
+   "price": 5999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 16"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Streaks ( with prelightening)",
+   "category": "Hair Colour",
+   "price": 449.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 17"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Streaks (without prelightening)",
+   "category": "Hair Colour",
+   "price": 349.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 18"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Grey Coverage",
+   "category": "Hair Colour",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 19"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Grey Coverage",
+   "category": "Hair Colour",
+   "price": 2499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 20"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Grey Coverage",
+   "category": "Hair Colour",
+   "price": 3999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 21"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Dye / Beard Dye",
+   "category": "Hair Colour",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 22"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Frizz Spa",
+   "category": "Hair Spa",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 23"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Frizz Spa",
+   "category": "Hair Spa",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 24"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Frizz Spa",
+   "category": "Hair Spa",
+   "price": 1998.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 25"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Dandruff Spa",
+   "category": "Hair Spa",
+   "price": 1399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 26"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Dandruff Spa",
+   "category": "Hair Spa",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 27"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Dandruff Spa",
+   "category": "Hair Spa",
+   "price": 1998.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 28"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Strengthening Spa",
+   "category": "Hair Spa",
+   "price": 1399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 29"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Strengthening Spa",
+   "category": "Hair Spa",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 30"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Strengthening Spa",
+   "category": "Hair Spa",
+   "price": 1998.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 31"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Deep Nourishing Spa",
+   "category": "Hair Spa",
+   "price": 2699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 32"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Deep Nourishing Spa",
+   "category": "Hair Spa",
+   "price": 2999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 33"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Deep Nourishing Spa",
+   "category": "Hair Spa",
+   "price": 3998.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 34"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Oil Hair Spa",
+   "category": "Hair Spa",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 35"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Oil Hair Spa",
+   "category": "Hair Spa",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 36"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Oil Hair Spa",
+   "category": "Hair Spa",
+   "price": 1198.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 37"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Botox",
+   "category": "Chemical Treatments",
+   "price": 5199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 38"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Botox",
+   "category": "Chemical Treatments",
+   "price": 5999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 39"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Botox",
+   "category": "Chemical Treatments",
+   "price": 7998.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 40"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Nanoplastia",
+   "category": "Chemical Treatments",
+   "price": 7799.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 41"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Nanoplastia",
+   "category": "Chemical Treatments",
+   "price": 8999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 42"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Nanoplastia",
+   "category": "Chemical Treatments",
+   "price": 11398.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 43"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Face Clean-Up",
+   "category": "Facials",
+   "price": 399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 44"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Detan Facial",
+   "category": "Facials",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 45"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Peel-Off ( Add-on)",
+   "category": "Facials",
+   "price": 199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 46"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hydra Facial ( Basic)",
+   "category": "Facials",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 47"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Anti-Ageing Facial",
+   "category": "Facials",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 48"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Brightening Facial",
+   "category": "Facials",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 49"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Korean Glass Facial",
+   "category": "Facials",
+   "price": 3499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 50"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Bleach",
+   "category": "Facials",
+   "price": 400.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 51"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Bridal Facial - Enhanced Glow",
+   "category": "Facials",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 52"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Bridal Facial - Shine & Glow",
+   "category": "Facials",
+   "price": 2600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 53"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Acne Control",
+   "category": "Facials",
+   "price": 1600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 54"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Depigmentation",
+   "category": "Facials",
+   "price": 1600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 55"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hydra Facial",
+   "category": "Facials",
+   "price": 3999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 56"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Oil Control & Pore Refining Therapy",
+   "category": "Facials",
+   "price": 4599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 57"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Skin Detox",
+   "category": "Facials",
+   "price": 1600.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 58"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Vitamin C Brightening Facial",
+   "category": "Facials",
+   "price": 2499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 59"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Contour Define Facial",
+   "category": "Facials",
+   "price": 2199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 60"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Manicure",
+   "category": "Manicure",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 61"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Premium (Bombshell) Manicure",
+   "category": "Manicure",
+   "price": 799.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 62"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Luxury Candle Spa Manicure",
+   "category": "Manicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 63"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Dead Peel Marine Ritual Manicure",
+   "category": "Manicure",
+   "price": 799.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 64"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "De-Tan Manicure",
+   "category": "Manicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 65"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Marine Renewal Ritual Manicure",
+   "category": "Manicure",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 66"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Whitening & Glow Manicure",
+   "category": "Manicure",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 67"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Pedicure",
+   "category": "Pedicure",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 68"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Premium (Bombshell) Pedicure",
+   "category": "Pedicure",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 69"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Luxury Candle Spa Pedicure",
+   "category": "Pedicure",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 70"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Dead Peel Marine Ritual Pedicure",
+   "category": "Pedicure",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 71"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Heel Peel Treatment Pedicure",
+   "category": "Pedicure",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 72"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "De-Tan Pedicure",
+   "category": "Pedicure",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 73"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Marine Renewal Ritual Pedicure",
+   "category": "Pedicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 74"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Whitening & Glow Pedicure",
+   "category": "Pedicure",
+   "price": 999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 75"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Haircut + Eyebrow Threading + Upperlip",
+   "category": "Combos",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 76"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Haircut + Eyebrow Threading + Upperlip",
+   "category": "Combos",
+   "price": 599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 77"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Basic Haircut + Hairwash",
+   "category": "Combos",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 78"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Basic Haircut + Hairwash",
+   "category": "Combos",
+   "price": 599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 79"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair cut + Hair dye",
+   "category": "Combos",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 80"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair cut + Hair dye",
+   "category": "Combos",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 82"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Hair cut + Classic Hair spa / Classic Pedicure / Classic Manicure / Underarm Waxing",
+   "category": "Combos",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 83"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Hair cut + Classic Hair spa / Classic Pedicure / Classic Manicure / Underarm Waxing",
+   "category": "Combos",
+   "price": 1299.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 85"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Haircut + Anti-Dandruff Hairspa / Hair Strengthening Spa / Detan Facial",
+   "category": "Combos",
+   "price": 1599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 86"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Classic Haircut + Anti-Dandruff Hairspa / Hair Strengthening Spa / Detan Facial",
+   "category": "Combos",
+   "price": 1399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 88"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "New look Hair cut + Classic Hair spa / Classic Pedicure / Classic Manicure / Underarm Waxing",
+   "category": "Combos",
+   "price": 1599.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 89"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "New look Hair cut + Classic Hair spa / Classic Pedicure / Classic Manicure / Underarm Waxing",
+   "category": "Combos",
+   "price": 1399.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 90"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "New look Hair cut + Anti-Dandruff Hairspa / Hair Strengthening Spa / Detan Facial",
+   "category": "Combos",
+   "price": 1799.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 91"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "New look Hair cut + Anti-Dandruff Hairspa / Hair Strengthening Spa / Detan Facial",
+   "category": "Combos",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 93"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Cut + Hair Color (Global)",
+   "category": "Combos",
+   "price": 6499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 94"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Cut + Hair Color (Global)",
+   "category": "Combos",
+   "price": 4499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 96"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Cut + Root-touch up",
+   "category": "Combos",
+   "price": 1999.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 97"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Hair Cut + Root-touch up",
+   "category": "Combos",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 99"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Underarms",
+   "category": "Waxing Combos",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 100"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Underarms",
+   "category": "Waxing Combos",
+   "price": 499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 101"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Half Legs",
+   "category": "Waxing Combos",
+   "price": 1199.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 102"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Half Legs",
+   "category": "Waxing Combos",
+   "price": 699.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 103"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Full Legs + Underarms",
+   "category": "Waxing Combos",
+   "price": 1899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 104"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Full Legs",
+   "category": "Waxing Combos",
+   "price": 899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 105"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Full Legs",
+   "category": "Waxing Combos",
+   "price": 1499.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 106"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Arms + Full Legs + Underarms",
+   "category": "Waxing Combos",
+   "price": 1197.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 107"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Body",
+   "category": "Waxing Combos",
+   "price": 1899.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 108"
+  },
+  {
+   "type": "SERVICE",
+   "gender": "WOMEN",
+   "name": "Full Body",
+   "category": "Waxing Combos",
+   "price": 2995.0,
+   "priceMax": null,
+   "priceText": null,
+   "source": "Women services row 109"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Seasoul - Dead Sea Face Moisturizer 50g",
+   "category": "Seasoul",
+   "price": 650.0,
+   "mrp": 650.0,
+   "stock": 5,
+   "source": "retail products row 2"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Seasoul - Dead Sea Oil Free Hydrator 50g",
+   "category": "Seasoul",
+   "price": 600.0,
+   "mrp": 600.0,
+   "stock": 5,
+   "source": "retail products row 3"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Seasoul - Dead Sea age defying night cream 50g",
+   "category": "Seasoul",
+   "price": 700.0,
+   "mrp": 700.0,
+   "stock": 5,
+   "source": "retail products row 4"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Seasoul - Dead Sea AHA Foam Cleanser 100ml",
+   "category": "Seasoul",
+   "price": 400.0,
+   "mrp": 400.0,
+   "stock": 5,
+   "source": "retail products row 5"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf Bonacure Anti-Dandruff Shampoo 250ml",
+   "category": "Schwarzkopf",
+   "price": 1100.0,
+   "mrp": 1100.0,
+   "stock": 3,
+   "source": "retail products row 6"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf Bonacure Anti-Dandruff Serum 100ml",
+   "category": "Schwarzkopf",
+   "price": 1000.0,
+   "mrp": 1000.0,
+   "stock": 2,
+   "source": "retail products row 7"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf Bonacure Repair Rescue Shampoo 250ml",
+   "category": "Schwarzkopf",
+   "price": 1150.0,
+   "mrp": 1150.0,
+   "stock": 3,
+   "source": "retail products row 8"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf Bonacure Repair Rescue Treatment 200ml",
+   "category": "Schwarzkopf",
+   "price": 1150.0,
+   "mrp": 1150.0,
+   "stock": 3,
+   "source": "retail products row 9"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf Bonacure Repair Rescue Sealed Ends+ 100ml",
+   "category": "Schwarzkopf",
+   "price": 850.0,
+   "mrp": 850.0,
+   "stock": 3,
+   "source": "retail products row 10"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf Bonacure Volume Boost Shampoo 250ml",
+   "category": "Schwarzkopf",
+   "price": 1000.0,
+   "mrp": 1000.0,
+   "stock": 3,
+   "source": "retail products row 11"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Schwarzkopf - Oil Ultime Argan Finishing Oil 100ml",
+   "category": "Schwarzkopf",
+   "price": 1200.0,
+   "mrp": 1200.0,
+   "stock": 3,
+   "source": "retail products row 12"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Vitamino Color Spectrum Shampoo 300ml",
+   "category": "L'Oreal",
+   "price": 1390.0,
+   "mrp": 1390.0,
+   "stock": 5,
+   "source": "retail products row 13"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Vitamino Color Spectrum Mask 250ml",
+   "category": "L'Oreal",
+   "price": 1600.0,
+   "mrp": 1600.0,
+   "stock": 2,
+   "source": "retail products row 14"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Vitamino Color Spectrum Serum 30ml",
+   "category": "L'Oreal",
+   "price": 1200.0,
+   "mrp": 1200.0,
+   "stock": 5,
+   "source": "retail products row 15"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Absolute Repair Shampoo 300ml",
+   "category": "L'Oreal",
+   "price": 795.0,
+   "mrp": 795.0,
+   "stock": 4,
+   "source": "retail products row 16"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Absolute Repair Mask 250ml",
+   "category": "L'Oreal",
+   "price": 990.0,
+   "mrp": 990.0,
+   "stock": 4,
+   "source": "retail products row 17"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Absolute Repair Serum 30ml",
+   "category": "L'Oreal",
+   "price": 1390.0,
+   "mrp": 1390.0,
+   "stock": 3,
+   "source": "retail products row 18"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Liss Unlimited Mask 250ml",
+   "category": "L'Oreal",
+   "price": 990.0,
+   "mrp": 990.0,
+   "stock": 4,
+   "source": "retail products row 19"
+  },
+  {
+   "type": "PRODUCT",
+   "gender": "UNISEX",
+   "name": "Loreal Liss Unlimited Serum 250ml",
+   "category": "L'Oreal",
+   "price": 1200.0,
+   "mrp": 1200.0,
+   "stock": 4,
+   "source": "retail products row 20"
+  }
+ ]
+}

@@ -1,0 +1,422 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  IndianRupee,
+  Info,
+  Package,
+  ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  Scissors,
+  TrendingUp,
+} from 'lucide-react'
+import { PAYMENT_MODES } from '@/lib/constants'
+import { api } from '@/lib/client-api'
+import { inr } from '@/lib/billing'
+import { bucketKey, periodRange, previousRange, shiftAnchor, startOfDay } from '@/lib/reports'
+import CategoryIcon from './CategoryIcon'
+
+const PERIODS = [
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' },
+  { id: 'year', label: 'Year' },
+  { id: 'custom', label: 'Custom' },
+]
+
+// Validated pair (light surface): men / women
+const GENDER_COLOR = { male: '#2f5d9e', female: '#c0567a' }
+
+const modeName = (id) => PAYMENT_MODES.find((m) => m.id === id)?.name || id
+const isoDate = (d) => {
+  const x = new Date(d)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
+const compact = (n) =>
+  n >= 10000000 ? `₹${(n / 10000000).toFixed(1)}Cr` : n >= 100000 ? `₹${(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `₹${Math.round(n)}`
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
+
+// "Nice" axis maximum and three gridlines
+function niceMax(v) {
+  if (v <= 0) return 1000
+  const p = 10 ** Math.floor(Math.log10(v))
+  const n = v / p
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p
+}
+
+function Tooltip({ tip }) {
+  if (!tip) return null
+  return (
+    <div className="chart-tip" style={{ left: tip.x, top: tip.y }}>
+      {tip.title && <div className="tip-title">{tip.title}</div>}
+      {tip.rows.map(([k, v]) => (
+        <div key={k} className="tip-row"><span>{k}</span><b>{v}</b></div>
+      ))}
+    </div>
+  )
+}
+
+function Kpi({ icon: Icon, label, value, sub, delta }) {
+  return (
+    <div className="kpi">
+      <div className="kpi-head"><Icon size={16} /> {label}</div>
+      <div className="kpi-value">{value}</div>
+      <div className="kpi-sub">
+        {delta !== undefined && delta !== null && (
+          <span className={'delta ' + (delta >= 0 ? 'up' : 'down')}>
+            {delta >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+            {Math.abs(delta)}%
+          </span>
+        )}
+        {sub}
+      </div>
+    </div>
+  )
+}
+
+function TrendChart({ data, onTip }) {
+  const max = niceMax(Math.max(...data.map((d) => d.amount), 0))
+  const ticks = [max, max / 2, 0]
+  const dense = data.length > 16
+  return (
+    <div className="trend">
+      <div className="trend-axis">
+        {ticks.map((t) => <span key={t}>{compact(t)}</span>)}
+      </div>
+      <div className="trend-plot">
+        <div className="trend-grid">{ticks.map((t) => <i key={t} />)}</div>
+        <div className="trend-bars">
+          {data.map((d, i) => (
+            <div
+              key={i}
+              className="trend-col"
+              onMouseMove={(e) => onTip({ x: e.clientX, y: e.clientY, title: d.long, rows: [['Sales', inr(d.amount)], ['Bills', d.bills]] })}
+              onMouseLeave={() => onTip(null)}
+            >
+              <div className="trend-bar" style={{ height: `${(d.amount / max) * 100}%` }} />
+              <span className={'trend-label' + (dense && i % 2 ? ' skip' : '')}>{d.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HBars({ rows, total, onTip, renderName, extra, compact }) {
+  const max = Math.max(...rows.map((r) => r.amount), 1)
+  return (
+    <div className={"hbars" + (compact ? " compact" : "")}>
+      {rows.map((r) => (
+        <div
+          key={r.key}
+          className="hbar-row"
+          onMouseMove={(e) => onTip({ x: e.clientX, y: e.clientY, title: r.name, rows: [['Sales', inr(r.amount)], ['Share', `${pct(r.amount, total)}%`], ...(extra ? extra(r) : [])] })}
+          onMouseLeave={() => onTip(null)}
+        >
+          <div className="hbar-name">{renderName ? renderName(r) : r.name}</div>
+          <div className="hbar-track"><div className="hbar-fill" style={{ width: `${(r.amount / max) * 100}%` }} /></div>
+          <div className="hbar-value">{inr(r.amount)}</div>
+          <div className="hbar-pct">{pct(r.amount, total)}%</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function downloadCsv(filename, rows) {
+  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export default function Reports({ stores }) {
+  const [period, setPeriod] = useState('day')
+  const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
+  const [custom, setCustom] = useState(() => {
+    const to = startOfDay(new Date())
+    return { from: new Date(to.getFullYear(), to.getMonth(), 1), to }
+  })
+  const [store, setStore] = useState('all')
+  const [today] = useState(() => startOfDay(new Date()))
+  const [tip, setTip] = useState(null)
+  const [result, setResult] = useState({ key: null, data: null, error: '' })
+
+  const range = useMemo(() => periodRange(period, anchor, custom), [period, anchor, custom])
+
+  // Query for the selected period; also identifies which result is on screen
+  const query = useMemo(() => {
+    const prevRange = previousRange(period, anchor, custom)
+    return new URLSearchParams({
+      from: range.from.toISOString(),
+      to: range.to.toISOString(),
+      prevFrom: prevRange.from.toISOString(),
+      prevTo: prevRange.to.toISOString(),
+      unit: range.unit,
+      ...(store !== 'all' ? { storeId: store } : {}),
+    }).toString()
+  }, [range, period, anchor, custom, store])
+
+  // Totals are worked out by the server from real bills. Refreshed every 30 seconds while open.
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    api(`/api/reports?${query}`)
+      .then((d) => !cancelled && setResult({ key: query, data: d, error: '', at: new Date() }))
+      .catch((e) => !cancelled && setResult((r) => ({ ...r, key: query, error: e.message })))
+    return () => {
+      cancelled = true
+    }
+  }, [query, tick])
+  useEffect(() => {
+    const refresh = () => document.visibilityState === 'visible' && setTick((t) => t + 1)
+    const timer = setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+
+  const loading = result.key !== query
+  const error = result.error
+
+  const empty = { sales: 0, bills: 0, avg: 0, services: 0, products: 0, gst: 0, returns: 0, returnCount: 0, net: 0, prev: { sales: 0, bills: 0 }, gender: { male: { amount: 0, bills: 0 }, female: { amount: 0, bills: 0 }, unknown: { amount: 0, bills: 0 } }, categories: [], products_: [], payments: [], trend: {} }
+  const base = result.data || empty
+  const data = {
+    ...base,
+    trend: range.buckets.map((b) => ({ ...b, ...(base.trend[bucketKey(b.start, range.unit)] || { amount: 0, bills: 0 }) })),
+  }
+  const prev = base.prev
+  const storeName = store === 'all' ? 'All stores' : stores.find((s) => s.id === store)?.name
+
+  const delta = (a, b) => (b ? Math.round(((a - b) / b) * 100) : null)
+  const atLatest = period !== 'custom' && shiftAnchor(period, anchor, 1) > today
+  const { male, female, unknown } = data.gender
+  const genderTotal = male.amount + female.amount
+
+  const exportCsv = () => {
+    const rows = [
+      ['Stylo 3 sales report', range.label, storeName],
+      [],
+      ['Total sales', data.sales],
+      ['Bills', data.bills],
+      ['Average bill', data.avg],
+      ['Services', data.services],
+      ['Retail products', data.products],
+      ['GST collected', data.gst],
+      ['Returns', data.returns],
+      ['Net sales', data.net],
+      [],
+      ['Customer', 'Sales', 'Bills'],
+      ['Men', male.amount, male.bills],
+      ['Women', female.amount, female.bills],
+      [],
+      ['Category', 'Type', 'Qty', 'Sales'],
+      ...data.categories.map((c) => [c.name, c.type, c.qty, c.amount]),
+      [],
+      ['Product', 'Qty', 'Sales'],
+      ...data.products_.map((p) => [p.name, p.qty, p.amount]),
+      [],
+      ['Payment mode', 'Amount'],
+      ...data.payments.map((p) => [modeName(p.mode), p.amount]),
+    ]
+    downloadCsv(`stylo3-sales-${isoDate(range.from)}-${period}.csv`, rows)
+  }
+
+  return (
+    <div className="reports">
+      <div className="report-filters">
+        <div className="segmented">
+          {PERIODS.map((p) => (
+            <button key={p.id} className={period === p.id ? 'active' : ''} onClick={() => setPeriod(p.id)}>{p.label}</button>
+          ))}
+        </div>
+
+        {period === 'custom' ? (
+          <div className="date-range">
+            <input type="date" value={isoDate(custom.from)} max={isoDate(custom.to)} onChange={(e) => e.target.value && setCustom({ ...custom, from: new Date(e.target.value + 'T00:00') })} />
+            <span>to</span>
+            <input type="date" value={isoDate(custom.to)} min={isoDate(custom.from)} max={isoDate(today)} onChange={(e) => e.target.value && setCustom({ ...custom, to: new Date(e.target.value + 'T00:00') })} />
+          </div>
+        ) : (
+          <div className="period-nav">
+            <button className="icon-btn" onClick={() => setAnchor(shiftAnchor(period, anchor, -1))} title="Previous"><ChevronLeft size={18} /></button>
+            {period === 'day' ? (
+              <input type="date" value={isoDate(anchor)} max={isoDate(today)} onChange={(e) => e.target.value && setAnchor(new Date(e.target.value + 'T00:00'))} />
+            ) : (
+              <span className="period-label">{range.label}</span>
+            )}
+            <button className="icon-btn" disabled={atLatest} onClick={() => setAnchor(shiftAnchor(period, anchor, 1))} title="Next"><ChevronRight size={18} /></button>
+            {anchor.getTime() !== today.getTime() && (
+              <button className="btn ghost sm" onClick={() => setAnchor(today)}>Today</button>
+            )}
+          </div>
+        )}
+
+        <select className="text-input store-filter" value={store} onChange={(e) => setStore(e.target.value)}>
+          <option value="all">All stores</option>
+          {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+
+        <button className="btn ghost sm" onClick={() => setTick((t) => t + 1)} title="Refresh now">
+          <RefreshCw size={14} /> {result.at ? `Updated ${result.at.toLocaleTimeString('en-IN', { timeStyle: 'short' })}` : 'Refresh'}
+        </button>
+        <button className="btn outline sm" onClick={exportCsv}><Download size={14} /> Export CSV</button>
+      </div>
+
+      {error && (
+        <div className="demo-banner">
+          <Info size={16} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className={'kpis' + (loading ? ' loading' : '')}>
+        <Kpi icon={IndianRupee} label="Total sales" value={inr(data.sales)} delta={delta(data.sales, prev.sales)} sub="vs previous period" />
+        <Kpi icon={ReceiptText} label="Bills" value={data.bills} delta={delta(data.bills, prev.bills)} sub={`Avg bill ${inr(data.avg)}`} />
+        <Kpi icon={Scissors} label="Services" value={inr(data.services)} sub={`${pct(data.services, data.services + data.products)}% of sales`} />
+        <Kpi icon={Package} label="Retail products" value={inr(data.products)} sub={`${pct(data.products, data.services + data.products)}% of sales`} />
+        <Kpi icon={RotateCcw} label="Returns" value={inr(data.returns)} sub={`${data.returnCount} credit notes · Net ${inr(data.net)}`} />
+      </div>
+
+      <div className="report-row">
+        <section className="report-card grow-2">
+          <div className="card-title">
+            <h3><TrendingUp size={16} /> Sales trend</h3>
+            <span className="hint">{range.label} · by {range.unit}</span>
+          </div>
+          {data.bills ? <TrendChart data={data.trend} onTip={setTip} /> : <div className="no-data">No sales in this period</div>}
+        </section>
+
+        <section className="report-card">
+          <div className="card-title">
+            <h3>Men vs Women</h3>
+            <span className="hint">Sales by customer</span>
+          </div>
+          {genderTotal > 0 ? (
+            <>
+              <div className="split-bar">
+                {[['male', male], ['female', female]].map(([k, g]) =>
+                  g.amount > 0 ? (
+                    <div
+                      key={k}
+                      style={{ flexGrow: g.amount, background: GENDER_COLOR[k] }}
+                      onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, title: k === 'male' ? 'Men' : 'Women', rows: [['Sales', inr(g.amount)], ['Share', `${pct(g.amount, genderTotal)}%`], ['Bills', g.bills]] })}
+                      onMouseLeave={() => setTip(null)}
+                    />
+                  ) : null,
+                )}
+              </div>
+              <div className="gender-legend">
+                {[['male', 'Men', male], ['female', 'Women', female]].map(([k, name, g]) => (
+                  <div key={k} className="gender-item">
+                    <div className="gender-name"><i style={{ background: GENDER_COLOR[k] }} /> {name} <span className="muted">{pct(g.amount, genderTotal)}%</span></div>
+                    <div className="gender-amount">{inr(g.amount)}</div>
+                    <div className="hint">{g.bills} bills · avg {inr(g.bills ? g.amount / g.bills : 0)}</div>
+                  </div>
+                ))}
+              </div>
+              {unknown.bills > 0 && <div className="hint">{unknown.bills} older bills without gender ({inr(unknown.amount)}) are not counted here.</div>}
+            </>
+          ) : (
+            <div className="no-data">No sales in this period</div>
+          )}
+        </section>
+      </div>
+
+      <div className="report-row">
+        <section className="report-card grow-2">
+          <div className="card-title">
+            <h3>Sales by category</h3>
+            <span className="hint">Services and retail products</span>
+          </div>
+          {data.categories.length ? (
+            <HBars
+              rows={data.categories.map((c) => ({ ...c, key: `${c.type}-${c.name}` }))}
+              total={data.services + data.products}
+              onTip={setTip}
+              extra={(r) => [[r.type === 'product' ? 'Units sold' : 'Services done', r.qty]]}
+              renderName={(r) => (
+                <>
+                  <CategoryIcon category={r.name} size={22} />
+                  <span>{r.name}</span>
+                  {r.type === 'product' && <span className="type-tag">Retail</span>}
+                </>
+              )}
+            />
+          ) : (
+            <div className="no-data">No sales in this period</div>
+          )}
+        </section>
+
+        <section className="report-card">
+          <div className="card-title">
+            <h3>Payment modes</h3>
+            <span className="hint">Money received</span>
+          </div>
+          {data.payments.length ? (
+            <HBars
+              rows={data.payments.map((p) => ({ ...p, key: p.mode, name: modeName(p.mode) }))}
+              total={data.payments.reduce((s, p) => s + p.amount, 0)}
+              onTip={setTip}
+              compact
+            />
+          ) : (
+            <div className="no-data">No payments in this period</div>
+          )}
+          <div className="gst-line">
+            <span>GST collected (CGST + SGST)</span>
+            <b>{inr(data.gst)}</b>
+          </div>
+        </section>
+      </div>
+
+      <section className="report-card">
+        <div className="card-title">
+          <h3><Package size={16} /> Retail product sales</h3>
+          <span className="hint">{data.products_.length} products sold · {inr(data.products)}</span>
+        </div>
+        {data.products_.length ? (
+          <table className="items-table report-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th className="num">Units sold</th>
+                <th className="num">Sales</th>
+                <th>Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.products_.map((p) => (
+                <tr key={p.id}>
+                  <td className="item-name">{p.name}</td>
+                  <td>{p.category}</td>
+                  <td className="num">{p.qty}</td>
+                  <td className="num">{inr(p.amount)}</td>
+                  <td className="share-cell">
+                    <div className="hbar-track"><div className="hbar-fill" style={{ width: `${pct(p.amount, data.products_[0].amount)}%` }} /></div>
+                    <span>{pct(p.amount, data.products)}%</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="no-data">No retail products sold in this period</div>
+        )}
+      </section>
+
+      <Tooltip tip={tip} />
+    </div>
+  )
+}

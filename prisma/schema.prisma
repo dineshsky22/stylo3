@@ -1,0 +1,277 @@
+// Stylo 3 billing database
+// Money columns are Decimal(12,2). Prices are GST inclusive.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum ItemType {
+  SERVICE
+  PRODUCT
+}
+
+// Who a service is for. Products are UNISEX.
+enum ItemGender {
+  MEN
+  WOMEN
+  UNISEX
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+// Business details printed on bills. One row (id = 1), edited by the admin in Settings.
+model BusinessSettings {
+  id            Int      @id @default(1)
+  name          String   @default("STYLO 3")
+  tagline       String   @default("Unisex Salon")
+  gstin         String   @default("")
+  phone         String   @default("")
+  receiptFooter String   @default("Thank you! Visit again.")
+  updatedAt     DateTime @updatedAt
+}
+
+model Store {
+  id        String   @id @default(cuid())
+  code      String   @unique // short code used in bill numbers, e.g. KAL
+  name      String   @unique
+  address   String
+  phone     String   @default("")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  users       User[]
+  stock       Stock[]
+  bills       Bill[]
+  creditNotes CreditNote[]
+  heldBills   HeldBill[]
+  counters    Counter[]
+  staff       Staff[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  username     String   @unique
+  passwordHash String
+  role         Role     @default(EMPLOYEE)
+  storeId      String? // employees are tied to one store; admins can use any
+  store        Store?   @relation(fields: [storeId], references: [id])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+
+  sessions    Session[]
+  bills       Bill[]
+  creditNotes CreditNote[]
+  heldBills   HeldBill[]
+  drawerLogs  DrawerLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique // SHA-256 of the cookie token; the raw token is never stored
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Stylists who perform services
+model Staff {
+  id      String  @id @default(cuid())
+  name    String
+  storeId String?
+  store   Store?  @relation(fields: [storeId], references: [id])
+  active  Boolean @default(true)
+
+  billLines BillLine[]
+}
+
+model Item {
+  id        String     @id @default(cuid())
+  type      ItemType
+  gender    ItemGender @default(UNISEX)
+  name      String
+  category  String
+  price     Decimal    @db.Decimal(12, 2) // fixed price, or the lowest price of a range
+  priceMax  Decimal?   @db.Decimal(12, 2) // set when the price is a range: cashier picks the amount at billing
+  mrp       Decimal?   @db.Decimal(12, 2)
+  gstRate   Decimal    @db.Decimal(5, 2)
+  hsn       String     @default("")
+  sku       String?    @unique
+  barcode   String?    @unique
+  unit      String     @default("pc")
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  stock     Stock[]
+  billLines BillLine[]
+
+  // The same service can have several prices (e.g. by hair length), so names are not unique
+  @@index([type, gender, category])
+}
+
+model Stock {
+  storeId   String
+  itemId    String
+  qty       Int      @default(0)
+  updatedAt DateTime @updatedAt
+  store     Store    @relation(fields: [storeId], references: [id])
+  item      Item     @relation(fields: [itemId], references: [id])
+
+  @@id([storeId, itemId])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  name      String
+  gender    Gender?
+  gstin     String   @default("")
+  wallet    Decimal  @default(0) @db.Decimal(12, 2)
+  visits    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  bills       Bill[]
+  creditNotes CreditNote[]
+}
+
+// Running document numbers per store (bills, credit notes)
+model Counter {
+  storeId String
+  kind    String // 'BILL' | 'CN'
+  value   Int    @default(0)
+  store   Store  @relation(fields: [storeId], references: [id])
+
+  @@id([storeId, kind])
+}
+
+model Bill {
+  id            String    @id @default(cuid())
+  billNo        String    @unique
+  storeId       String
+  store         Store     @relation(fields: [storeId], references: [id])
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  // Snapshot of customer details as printed on the bill
+  customerName  String    @default("")
+  customerPhone String    @default("")
+  customerGstin String    @default("")
+  gender        Gender
+  cashierId     String
+  cashier       User      @relation(fields: [cashierId], references: [id])
+  createdAt     DateTime  @default(now())
+
+  gross      Decimal @db.Decimal(12, 2)
+  discount   Decimal @default(0) @db.Decimal(12, 2)
+  taxable    Decimal @db.Decimal(12, 2)
+  cgst       Decimal @db.Decimal(12, 2)
+  sgst       Decimal @db.Decimal(12, 2)
+  roundOff   Decimal @db.Decimal(12, 2)
+  grandTotal Decimal @db.Decimal(12, 2)
+  savings    Decimal @default(0) @db.Decimal(12, 2)
+  itemCount  Int
+  change     Decimal @default(0) @db.Decimal(12, 2)
+  gstSummary Json // [{ rate, taxable, cgst, sgst }]
+
+  lines       BillLine[]
+  payments    Payment[]
+  creditNotes CreditNote[]
+
+  @@index([storeId, createdAt])
+  @@index([createdAt])
+}
+
+model BillLine {
+  id          String   @id @default(cuid())
+  billId      String
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        Item     @relation(fields: [itemId], references: [id])
+  // Snapshot so later item edits never change old bills
+  name        String
+  type        ItemType
+  category    String
+  hsn         String
+  gstRate     Decimal  @db.Decimal(5, 2)
+  qty         Int
+  price       Decimal  @db.Decimal(12, 2)
+  mrp         Decimal? @db.Decimal(12, 2)
+  amount      Decimal  @db.Decimal(12, 2) // final line amount incl. GST
+  taxable     Decimal  @db.Decimal(12, 2)
+  tax         Decimal  @db.Decimal(12, 2)
+  staffId     String?
+  staff       Staff?   @relation(fields: [staffId], references: [id])
+  returnedQty Int      @default(0)
+
+  @@index([billId])
+  @@index([itemId])
+}
+
+model Payment {
+  id     String  @id @default(cuid())
+  billId String
+  bill   Bill    @relation(fields: [billId], references: [id], onDelete: Cascade)
+  mode   String // cash | card | upi | wallet
+  amount Decimal @db.Decimal(12, 2)
+  ref    String  @default("")
+  meta   Json?
+
+  @@index([billId])
+}
+
+model CreditNote {
+  id         String    @id @default(cuid())
+  cnNo       String    @unique
+  storeId    String
+  store      Store     @relation(fields: [storeId], references: [id])
+  billId     String
+  bill       Bill      @relation(fields: [billId], references: [id])
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  mode       String // refund mode
+  reason     String    @default("")
+  total      Decimal   @db.Decimal(12, 2)
+  lines      Json // [{ lineId, itemId, name, qty, amount }]
+  createdAt  DateTime  @default(now())
+
+  @@index([storeId, createdAt])
+}
+
+model HeldBill {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  data      Json // { customer, gender, lines }
+  createdAt DateTime @default(now())
+}
+
+// Manual "No sale" cash drawer openings, for audit
+model DrawerLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  storeId   String
+  note      String   @default("")
+  createdAt DateTime @default(now())
+}
