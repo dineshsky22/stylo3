@@ -50,17 +50,17 @@ export default function BillsList({ range, store, storeName, business, tick, onO
   const data = result.data
   const loading = result.key !== query
 
-  // One PDF with every bill in the list (same period, store, filter and search), items and payments included
-  const [pdf, setPdf] = useState({ busy: false, error: '' })
+  // One Excel file with every bill in the list (same period, store, filter and search), items and payments included
+  const [xls, setXls] = useState({ busy: false, error: '' })
   const download = async () => {
-    setPdf({ busy: true, error: '' })
+    setXls({ busy: true, error: '' })
     try {
-      const [bills, { downloadBillsPdf }] = await Promise.all([api(`/api/bills/list?${query}&detail=1`), import('@/lib/report-pdf')])
+      const [bills, { downloadBillsExcel }] = await Promise.all([api(`/api/bills/list?${query}&detail=1`), import('@/lib/report-excel')])
       const filterLabel = [status !== 'all' && STATUSES.find((x) => x.id === status)?.label, q && `"${q}"`].filter(Boolean).join(' · ')
-      downloadBillsPdf({ bills, range, storeName, business, filterLabel })
-      setPdf({ busy: false, error: '' })
+      await downloadBillsExcel({ bills, range, storeName, business, filterLabel })
+      setXls({ busy: false, error: '' })
     } catch (e) {
-      setPdf({ busy: false, error: `Could not make the PDF: ${e.message}` })
+      setXls({ busy: false, error: `Could not make the Excel file: ${e.message}` })
     }
   }
 
@@ -79,13 +79,13 @@ export default function BillsList({ range, store, storeName, business, tick, onO
         <span className="hint">
           {data ? `${data.count} ${data.count === 1 ? 'bill' : 'bills'}${data.count > data.limit ? ` · latest ${data.limit} shown` : ''}` : ''}
         </span>
-        <button className="btn primary sm" onClick={download} disabled={pdf.busy || !data?.bills.length} title="Download all these bills as one PDF">
-          <Download size={14} /> {pdf.busy ? 'Preparing…' : 'Download'}
+        <button className="btn primary sm" onClick={download} disabled={xls.busy || !data?.bills.length} title="Download all these bills as an Excel file">
+          <Download size={14} /> {xls.busy ? 'Preparing…' : 'Download'}
         </button>
       </div>
 
       {result.error && <div className="error">{result.error}</div>}
-      {pdf.error && <div className="error">{pdf.error}</div>}
+      {xls.error && <div className="error">{xls.error}</div>}
 
       <div className={'bills-table-wrap' + (loading ? ' loading' : '')}>
         <table className="items-table report-table bills-table">

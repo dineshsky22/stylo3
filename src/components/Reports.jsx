@@ -198,18 +198,18 @@ export default function Reports({ stores, business, devices, onEditBill }) {
   const { male, female, unknown } = data.gender
   const genderTotal = male.amount + female.amount
 
-  // PDF of what is on screen, plus the list of bills in the period
-  const [pdfBusy, setPdfBusy] = useState(false)
-  const downloadPdf = async () => {
-    setPdfBusy(true)
+  // Excel file of what is on screen, plus every bill and bill item in the period
+  const [xlsBusy, setXlsBusy] = useState(false)
+  const downloadExcel = async () => {
+    setXlsBusy(true)
     try {
-      const billsQuery = new URLSearchParams({ from: range.from.toISOString(), to: range.to.toISOString(), status: 'all', ...(store !== 'all' ? { storeId: store } : {}) })
-      const [bills, { downloadReportPdf }] = await Promise.all([api(`/api/bills/list?${billsQuery}`), import('@/lib/report-pdf')])
-      downloadReportPdf({ data, range, storeName, business, bills })
+      const billsQuery = new URLSearchParams({ from: range.from.toISOString(), to: range.to.toISOString(), status: 'all', detail: '1', ...(store !== 'all' ? { storeId: store } : {}) })
+      const [bills, { downloadReportExcel }] = await Promise.all([api(`/api/bills/list?${billsQuery}`), import('@/lib/report-excel')])
+      await downloadReportExcel({ data, range, storeName, business, bills })
     } catch (e) {
-      setResult((r) => ({ ...r, error: `Could not make the PDF: ${e.message}` }))
+      setResult((r) => ({ ...r, error: `Could not make the Excel file: ${e.message}` }))
     } finally {
-      setPdfBusy(false)
+      setXlsBusy(false)
     }
   }
 
@@ -281,8 +281,8 @@ export default function Reports({ stores, business, devices, onEditBill }) {
         <button className="btn ghost sm" onClick={() => setTick((t) => t + 1)} title="Refresh now">
           <RefreshCw size={14} /> {result.at ? `Updated ${result.at.toLocaleTimeString('en-IN', { timeStyle: 'short' })}` : 'Refresh'}
         </button>
-        <button className="btn outline sm" onClick={downloadPdf} disabled={loading || pdfBusy}>
-          <Download size={14} /> {pdfBusy ? 'Preparing…' : 'Download PDF'}
+        <button className="btn outline sm" onClick={downloadExcel} disabled={loading || xlsBusy}>
+          <Download size={14} /> {xlsBusy ? 'Preparing…' : 'Download Excel'}
         </button>
       </div>
 

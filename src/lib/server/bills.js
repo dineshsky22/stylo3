@@ -316,7 +316,7 @@ export async function recentBills(storeId, take = 8) {
 }
 
 // Admin: bills in a period for the Reports > Bills list
-// detail: also send the items and payments of each bill (for the "download all bills" PDF)
+// detail: also send the items and payments of each bill (for the "download all bills" Excel file)
 export async function listBills({ from, to, storeId, q, status, detail = false }) {
   const text = String(q || '').trim()
   const where = {
