@@ -237,7 +237,27 @@ export default function Reports({ stores, business, devices, onEditBill }) {
           <div className="period-nav">
             <button className="icon-btn" onClick={() => setAnchor(shiftAnchor(period, anchor, -1))} title="Previous"><ChevronLeft size={18} /></button>
             {period === 'day' ? (
-              <input type="date" value={isoDate(anchor)} max={isoDate(today)} onChange={(e) => e.target.value && setAnchor(new Date(e.target.value + 'T00:00'))} />
+              <div className="date-range">
+                <label>
+                  <span>From</span>
+                  <input type="date" value={isoDate(anchor)} max={isoDate(today)} onChange={(e) => e.target.value && setAnchor(new Date(e.target.value + 'T00:00'))} />
+                </label>
+                <label>
+                  <span>To</span>
+                  {/* Picking a different end date turns this into a date range */}
+                  <input
+                    type="date"
+                    value={isoDate(anchor)}
+                    min={isoDate(anchor)}
+                    max={isoDate(today)}
+                    onChange={(e) => {
+                      if (!e.target.value || e.target.value === isoDate(anchor)) return
+                      setCustom({ from: anchor, to: new Date(e.target.value + 'T00:00') })
+                      setPeriod('custom')
+                    }}
+                  />
+                </label>
+              </div>
             ) : (
               <span className="period-label">{range.label}</span>
             )}
