@@ -13,12 +13,15 @@ import {
   RotateCcw,
   Scissors,
   TrendingUp,
+  X,
 } from 'lucide-react'
 import { PAYMENT_MODES } from '@/lib/constants'
 import { api } from '@/lib/client-api'
 import { inr } from '@/lib/billing'
 import { bucketKey, periodRange, previousRange, shiftAnchor, startOfDay } from '@/lib/reports'
 import CategoryIcon from './CategoryIcon'
+import BillsList from './BillsList'
+import BillDetailModal from './BillDetailModal'
 
 const PERIODS = [
   { id: 'day', label: 'Day' },
@@ -138,7 +141,7 @@ function downloadCsv(filename, rows) {
   URL.revokeObjectURL(url)
 }
 
-export default function Reports({ stores }) {
+export default function Reports({ stores, business, devices, onEditBill }) {
   const [period, setPeriod] = useState('day')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [custom, setCustom] = useState(() => {
@@ -149,6 +152,8 @@ export default function Reports({ stores }) {
   const [today] = useState(() => startOfDay(new Date()))
   const [tip, setTip] = useState(null)
   const [result, setResult] = useState({ key: null, data: null, error: '' })
+  const [openBill, setOpenBill] = useState(null)
+  const [showBills, setShowBills] = useState(false)
 
   const range = useMemo(() => periodRange(period, anchor, custom), [period, anchor, custom])
 
@@ -189,7 +194,7 @@ export default function Reports({ stores }) {
   const loading = result.key !== query
   const error = result.error
 
-  const empty = { sales: 0, bills: 0, avg: 0, services: 0, products: 0, gst: 0, returns: 0, returnCount: 0, net: 0, prev: { sales: 0, bills: 0 }, gender: { male: { amount: 0, bills: 0 }, female: { amount: 0, bills: 0 }, unknown: { amount: 0, bills: 0 } }, categories: [], products_: [], payments: [], trend: {} }
+  const empty = { cancelled: { count: 0, amount: 0 }, sales: 0, bills: 0, avg: 0, services: 0, products: 0, gst: 0, returns: 0, returnCount: 0, net: 0, prev: { sales: 0, bills: 0 }, gender: { male: { amount: 0, bills: 0 }, female: { amount: 0, bills: 0 }, unknown: { amount: 0, bills: 0 } }, categories: [], products_: [], payments: [], trend: {} }
   const base = result.data || empty
   const data = {
     ...base,
@@ -267,6 +272,11 @@ export default function Reports({ stores }) {
           {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
 
+        <button className="btn soft sm view-bills" onClick={() => setShowBills(true)} title="See every bill in this period; open one to print, edit or cancel it">
+          <ReceiptText size={14} /> View Bills
+          {!loading && <span className="count-badge">{data.bills + (data.cancelled?.count || 0)}</span>}
+        </button>
+
         <button className="btn ghost sm" onClick={() => setTick((t) => t + 1)} title="Refresh now">
           <RefreshCw size={14} /> {result.at ? `Updated ${result.at.toLocaleTimeString('en-IN', { timeStyle: 'short' })}` : 'Refresh'}
         </button>
@@ -274,7 +284,7 @@ export default function Reports({ stores }) {
       </div>
 
       {error && (
-        <div className="demo-banner">
+        <div className="report-banner">
           <Info size={16} />
           <span>{error}</span>
         </div>
@@ -282,7 +292,13 @@ export default function Reports({ stores }) {
 
       <div className={'kpis' + (loading ? ' loading' : '')}>
         <Kpi icon={IndianRupee} label="Total sales" value={inr(data.sales)} delta={delta(data.sales, prev.sales)} sub="vs previous period" />
-        <Kpi icon={ReceiptText} label="Bills" value={data.bills} delta={delta(data.bills, prev.bills)} sub={`Avg bill ${inr(data.avg)}`} />
+        <Kpi
+          icon={ReceiptText}
+          label="Bills"
+          value={data.bills}
+          delta={delta(data.bills, prev.bills)}
+          sub={`Avg bill ${inr(data.avg)}${data.cancelled?.count ? ` · ${data.cancelled.count} cancelled` : ''}`}
+        />
         <Kpi icon={Scissors} label="Services" value={inr(data.services)} sub={`${pct(data.services, data.services + data.products)}% of sales`} />
         <Kpi icon={Package} label="Retail products" value={inr(data.products)} sub={`${pct(data.products, data.services + data.products)}% of sales`} />
         <Kpi icon={RotateCcw} label="Returns" value={inr(data.returns)} sub={`${data.returnCount} credit notes · Net ${inr(data.net)}`} />
@@ -416,7 +432,37 @@ export default function Reports({ stores }) {
         )}
       </section>
 
+      {showBills && (
+        <div className="overlay" onClick={() => setShowBills(false)}>
+          <div className="modal bills-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <h2>Bills</h2>
+                <div className="hint">{range.label} · {storeName} · click a bill to view, print, edit or cancel it</div>
+              </div>
+              <button className="icon-btn" onClick={() => setShowBills(false)}><X size={18} /></button>
+            </div>
+            <BillsList range={range} store={store} tick={tick} onOpen={setOpenBill} />
+          </div>
+        </div>
+      )}
+
       <Tooltip tip={tip} />
+
+      {openBill && (
+        <BillDetailModal
+          billNo={openBill}
+          business={business}
+          devices={devices}
+          onEdit={(bill) => {
+            setOpenBill(null)
+            setShowBills(false)
+            onEditBill(bill)
+          }}
+          onChanged={() => setTick((t) => t + 1)}
+          onClose={() => setOpenBill(null)}
+        />
+      )}
     </div>
   )
 }

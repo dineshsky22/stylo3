@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { CreditCard, Loader2, PauseCircle, Trash2, X } from 'lucide-react'
+import { CreditCard, Loader2, PauseCircle, Pencil, Save, Trash2, X } from 'lucide-react'
 import Header from '@/components/Header'
 import Catalog from '@/components/Catalog'
 import CustomerBox from '@/components/CustomerBox'
@@ -69,6 +69,8 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   const [customer, setCustomerState] = useState(draftOk ? draft.customer : null)
   const [gender, setGender] = useState(draftOk ? draft.gender : '')
   const [lines, setLines] = useState(draftOk ? draft.lines : [])
+  // Admin correcting a saved bill: { billNo, date, total, stockBack, walletBack, customerId }
+  const [editing, setEditing] = useState(draftOk ? draft.editing || null : null)
   const [showSettings, setShowSettings] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showPay, setShowPay] = useState(false)
@@ -82,7 +84,13 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   const [toast, setToast] = useState(null)
 
   const devices = useDevices(storeId)
-  const stock = catalog.stock
+  // While editing a bill, its own products count as available (they go back into stock when it is saved)
+  const stock = useMemo(() => {
+    if (!editing?.stockBack) return catalog.stock
+    const s = { ...catalog.stock }
+    for (const [id, q] of Object.entries(editing.stockBack)) s[id] = (s[id] || 0) + q
+    return s
+  }, [catalog.stock, editing])
   const sellable = catalog.items
 
   const loadCatalog = useCallback(() => {
@@ -95,9 +103,11 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         const byId = Object.fromEntries(d.items.map((i) => [i.id, i]))
         setLines((ls) => {
           const next = ls
-            .filter((l) => byId[l.id])
+            .filter((l) => byId[l.id] || l.fromBill)
             .map((l) => {
               const c = byId[l.id]
+              // Lines of a bill being edited keep the price they were billed at
+              if (l.fromBill) return c ? { ...l, priceMax: c.priceMax, priceMin: Math.min(c.price, l.price) } : l
               const price = c.priceMax ? Math.min(c.priceMax, Math.max(c.price, l.price)) : c.price
               return { ...l, name: c.name, category: c.category, gst: c.gst, hsn: c.hsn, mrp: c.mrp, priceMax: c.priceMax, priceMin: c.price, price }
             })
@@ -144,9 +154,9 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
 
   // Save the unfinished bill on every change
   useEffect(() => {
-    if (lines.length || customer || gender) localStorage.setItem(draftKey(user.id), JSON.stringify({ storeId, customer, gender, lines }))
+    if (lines.length || customer || gender || editing) localStorage.setItem(draftKey(user.id), JSON.stringify({ storeId, customer, gender, lines, editing }))
     else localStorage.removeItem(draftKey(user.id))
-  }, [user.id, storeId, customer, gender, lines])
+  }, [user.id, storeId, customer, gender, lines, editing])
 
   const totals = useMemo(() => calcBill(lines, NO_DISCOUNT), [lines])
   const cartQty = useMemo(() => lines.reduce((m, l) => ({ ...m, [l.id]: (m[l.id] || 0) + l.qty }), {}), [lines])
@@ -170,7 +180,10 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     return null
   }
 
-  const updateLine = (key, patch) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
+  const updateLine = (key, patch) => {
+    setError('')
+    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
+  }
   const removeLine = (key) => setLines((ls) => ls.filter((l) => l.key !== key))
 
   // Picking a customer also picks their saved gender
@@ -188,6 +201,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     setCustomerState(null)
     setGender('')
     setLines([])
+    setEditing(null)
     setError('')
   }
 
@@ -214,6 +228,11 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     if (!lines.length) return
     if (!gender) {
       setError('Select Male or Female for this customer')
+      return
+    }
+    const noStylist = lines.find((l) => l.type === 'service' && !l.staffId)
+    if (noStylist) {
+      setError(`Select the stylist for ${noStylist.name}`)
       return
     }
     const short = lines.find((l) => l.type === 'product' && l.qty > (stock[l.id] ?? 0))
@@ -248,8 +267,8 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   // Saves the bill on the server. Returns an error message, or nothing on success.
   const completeBill = async (payments) => {
     try {
-      const { bill } = await api('/api/bills', {
-        method: 'POST',
+      const { bill } = await api(editing ? `/api/bills/${encodeURIComponent(editing.billNo)}` : '/api/bills', {
+        method: editing ? 'PUT' : 'POST',
         body: {
           storeId,
           customerId: customer?.id || null,
@@ -258,7 +277,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
           payments,
         },
       })
-      setCompleted({ ...bill, business })
+      setCompleted({ ...bill, business, wasEdit: !!editing })
       setShowPay(false)
       loadCatalog()
     } catch (e) {
@@ -268,7 +287,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   }
 
   const holdBill = async () => {
-    if (!lines.length) return
+    if (!lines.length || editing) return
     try {
       await api('/api/held', { method: 'POST', body: { storeId, customer, gender, lines } })
       reset()
@@ -279,6 +298,11 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   }
 
   const resumeBill = async (h) => {
+    if (editing) {
+      setError(`Save or discard the changes to bill ${editing.billNo} first`)
+      setShowHeld(false)
+      return
+    }
     try {
       await api(`/api/held/${h.id}`, { method: 'DELETE' })
     } catch (e) {
@@ -305,6 +329,53 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     loadHeld()
   }
 
+  // Admin: open a saved bill in the billing screen to correct it
+  const startEdit = async (bill) => {
+    if (editing && !window.confirm(`Discard the changes to bill ${editing.billNo}?`)) return
+    if (lines.length && !editing) await holdBill() // the open bill is kept in Held bills
+    let c = null
+    if (bill.customer?.phone) {
+      c = await api(`/api/customers?phone=${bill.customer.phone}`).then((d) => d.customer).catch(() => null)
+    }
+    const stockBack = {}
+    for (const r of bill.totals.rows) if (r.type === 'product') stockBack[r.id] = (stockBack[r.id] || 0) + r.qty
+    const walletBack = bill.payments.filter((p) => p.mode === 'wallet').reduce((s, p) => s + p.amount, 0)
+    setStore(bill.storeId)
+    setCustomerState(c)
+    pickGender(bill.gender)
+    setLines(
+      bill.totals.rows.map((r) => ({
+        id: r.id,
+        type: r.type,
+        name: r.name,
+        category: r.category,
+        hsn: r.hsn,
+        gst: r.gst,
+        mrp: r.mrp,
+        price: r.price,
+        priceMin: r.price,
+        priceMax: null,
+        key: r.key,
+        qty: r.qty,
+        staffId: r.staffId || '',
+        discount: 0,
+        fromBill: true,
+      })),
+    )
+    setEditing({ billNo: bill.billNo, date: bill.date, total: bill.totals.grandTotal, stockBack, walletBack, customerId: c?.id || null })
+    setError('')
+    setView('billing')
+  }
+
+  const discardEdit = () => {
+    if (!window.confirm(`Discard the changes to bill ${editing.billNo}? The saved bill stays as it is.`)) return
+    reset()
+    setView('reports')
+  }
+
+  // Wallet money paid on the bill being edited goes back to the same customer when it is saved
+  const payCustomer = customer && editing?.walletBack && customer.id === editing.customerId ? { ...customer, wallet: customer.wallet + editing.walletBack } : customer
+
   const logout = async () => {
     if (lines.length && !window.confirm('The current bill is not saved. Log out anyway?')) return
     await fetch('/api/auth/logout', { method: 'POST' })
@@ -322,7 +393,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         stores={stores}
         storeId={storeId}
         onStoreChange={setStore}
-        storeLocked={lines.length > 0 || !!user.storeId}
+        storeLocked={lines.length > 0 || !!editing || !!user.storeId}
         heldCount={held.length}
         onShowHeld={() => setShowHeld(true)}
         onShowReturn={() => setShowReturn(true)}
@@ -337,13 +408,25 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
 
       {view === 'reports' && admin ? (
         <main className="reports-page">
-          <Reports stores={stores} />
+          <Reports stores={stores} business={business} devices={devices} onEditBill={startEdit} />
         </main>
       ) : (
         <main className="layout">
           <Catalog items={sellable} stock={stock} cartQty={cartQty} onAdd={addItem} audience={audience} onAudienceChange={setAudience} />
 
-          <section className="bill panel">
+          <section className={'bill panel' + (editing ? ' editing' : '')}>
+            {editing && (
+              <div className="edit-banner">
+                <Pencil size={16} />
+                <div className="grow">
+                  <b>Editing bill {editing.billNo}</b>
+                  <div className="hint">
+                    {new Date(editing.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' })} · was {inr(editing.total)}
+                  </div>
+                </div>
+                <button className="btn ghost sm" onClick={discardEdit}><X size={14} /> Discard</button>
+              </div>
+            )}
             <div className="bill-section">
               <CustomerBox customer={customer} onSelect={setCustomer} />
               <div className="gender-pick">
@@ -367,10 +450,10 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
 
             <div className="bill-head">
               <div>
-                <h3>Current bill</h3>
+                <h3>{editing ? `Bill ${editing.billNo}` : 'Current bill'}</h3>
                 <span className="hint">{totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'} · {storeName}</span>
               </div>
-              {lines.length > 0 && (
+              {lines.length > 0 && !editing && (
                 <button className="btn ghost sm" onClick={reset}>
                   <Trash2 size={14} /> Clear
                 </button>
@@ -402,11 +485,13 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
             {(error || catalogError) && <div className="error">{error || catalogError}</div>}
 
             <div className="actions">
-              <button className="btn outline lg" onClick={holdBill} disabled={!lines.length} title="Hold this bill">
-                <PauseCircle size={18} /> Hold
-              </button>
+              {!editing && (
+                <button className="btn outline lg" onClick={holdBill} disabled={!lines.length} title="Hold this bill">
+                  <PauseCircle size={18} /> Hold
+                </button>
+              )}
               <button className="btn primary lg grow" onClick={startPayment} disabled={!lines.length}>
-                <CreditCard size={18} /> Pay {inr(totals.grandTotal)} <kbd className="kbd-light">F9</kbd>
+                {editing ? <Save size={18} /> : <CreditCard size={18} />} {editing ? 'Save changes' : 'Pay'} {inr(totals.grandTotal)} <kbd className="kbd-light">F9</kbd>
               </button>
             </div>
           </section>
@@ -416,7 +501,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
       {showPay && (
         <PaymentModal
           amount={totals.grandTotal}
-          customer={customer}
+          customer={payCustomer}
           cardSettings={devices.settings.card}
           onClose={() => setShowPay(false)}
           onComplete={completeBill}
@@ -427,10 +512,14 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         <Receipt
           bill={completed}
           devices={devices}
-          isNew
+          isNew={!completed.wasEdit}
+          title={completed.wasEdit ? 'Bill updated' : 'Bill saved'}
+          closeLabel={completed.wasEdit ? 'Back to reports' : 'New bill'}
           onClose={() => {
+            const back = completed.wasEdit
             setCompleted(null)
             reset()
+            if (back) setView('reports')
           }}
         />
       )}

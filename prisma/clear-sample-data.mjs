@@ -2,7 +2,7 @@
 // Removes: all bills, returns, held bills and drawer logs; sample customers; sample stylists;
 // demo employee logins (preethi, karthik); hidden sample items; placeholder GSTIN, phone and addresses.
 // Keeps: the two stores, the admin login and the services & products list from the salon's sheet.
-// Bill numbers start again from KAL-00001 / VAL-00001.
+// Bill numbers start again from TVM-00001.
 // Run: node prisma/clear-sample-data.mjs --yes
 import 'dotenv/config'
 import { PrismaPg } from '@prisma/adapter-pg'

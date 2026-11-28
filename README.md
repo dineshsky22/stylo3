@@ -1,6 +1,6 @@
 # Stylo 3 – Billing & Retail
 
-Billing counter, retail stock and sales reports for Stylo 3 Unisex Salon (Kallakurichi, Valasaravakkam).
+Billing counter, retail stock and sales reports for Stylo 3 Unisex Salon (Thiruvanmiyur).
 
 Next.js 16 (App Router) · PostgreSQL · Prisma 7
 
@@ -13,7 +13,7 @@ npm install                 # also generates the Prisma client
 cp .env.example .env        # then fill in DATABASE_URL and SESSION_SECRET
 docker compose up -d        # local PostgreSQL on port 5433
 npm run db:migrate          # create tables
-npm run db:seed             # the two stores and the first admin login
+npm run db:seed             # the store and the first admin login
 npm run db:import           # the salon's services & products (prisma/data/catalog.json)
 npm run dev                 # http://localhost:3000
 ```
@@ -30,7 +30,7 @@ Everything else is entered in the app by the admin: **Settings** for business de
 - 159 men's and women's services plus 2 unisex combos, and 19 retail products.
 - A service can have several prices, for example by hair length. Each price is its own item.
 - A price written as a range ("999 - 1999", "899/699") becomes a range item, and the cashier types the amount at billing.
-- GST is 0% for now. Product stock ("No. of packs") went to Kallakurichi.
+- GST is 0% for now. Product stock ("No. of packs") went to Thiruvanmiyur.
 
 ## Who can do what
 
@@ -60,4 +60,4 @@ Device settings (printer, drawer, scanner) are saved in each billing computer's 
 1. Create a managed PostgreSQL database (Neon, Supabase, AWS RDS…) and set `DATABASE_URL`.
 2. Set `SESSION_SECRET` to a long random value.
 3. Run `npx prisma migrate deploy` and `npm run db:seed`, then `npm run build` and `npm start`. The app can also be deployed to Vercel.
-4. Change the seeded passwords, and update the GSTIN and phone in `src/lib/constants.js`.
+4. Change the admin password, then enter the GSTIN, phone and store address in Settings.

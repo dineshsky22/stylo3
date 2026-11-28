@@ -1,4 +1,4 @@
-// First-time setup for a new database: the two stores, an empty business profile and the first admin login.
+// First-time setup for a new database: the store, an empty business profile and the first admin login.
 // Everything else (stylists, employee logins, GSTIN, addresses, customers) is entered in the app.
 // Safe to run again - existing records are left as they are.
 // Run: npm run db:seed   (then npm run db:import for the services & products list)
@@ -10,8 +10,7 @@ import { PrismaClient } from '../src/generated/prisma/client.ts'
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })
 
 const STORES = [
-  { code: 'KAL', name: 'Kallakurichi' },
-  { code: 'VAL', name: 'Valasaravakkam' },
+  { code: 'TVM', name: 'Thiruvanmiyur' },
 ]
 
 // First admin login. Change the password right after the first sign-in (key icon, top right).

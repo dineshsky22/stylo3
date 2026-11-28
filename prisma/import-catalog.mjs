@@ -1,7 +1,7 @@
 // Loads the salon's service & product list (prisma/data/catalog.json, made from the client's Excel sheet).
 // - Adds every service and product that is not already there (same type, gender, name and price).
 // - Hides the old sample items from billing. They are kept because old bills point to them.
-// - Product "No. of packs" goes in as stock at the first store (Kallakurichi). Admin can change it in Items.
+// - Product "No. of packs" goes in as stock at the store (Thiruvanmiyur). Admin can change it in Items.
 // Run: npm run db:import
 import 'dotenv/config'
 import { readFileSync } from 'node:fs'
@@ -12,7 +12,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 const { items } = JSON.parse(readFileSync(new URL('./data/catalog.json', import.meta.url), 'utf8'))
 
 async function main() {
-  const store = await prisma.store.findFirst({ where: { code: 'KAL' } })
+  const store = await prisma.store.findFirst({ where: { code: 'TVM' } })
   const keep = []
   let added = 0
 

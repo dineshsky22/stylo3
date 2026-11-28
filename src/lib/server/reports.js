@@ -10,11 +10,12 @@ const n = (v) => Number(v || 0)
 // Sales summary for [from, to). storeId null = all stores. unit groups the trend.
 export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo }) {
   const storeCond = storeId ? Prisma.sql`AND b."storeId" = ${storeId}` : Prisma.empty
-  const range = (f, t) => Prisma.sql`b."createdAt" >= ${f} AND b."createdAt" < ${t} ${storeCond}`
+  // Cancelled bills are not sales
+  const range = (f, t) => Prisma.sql`b."createdAt" >= ${f} AND b."createdAt" < ${t} AND b."cancelledAt" IS NULL ${storeCond}`
   const where = range(from, to)
   const localTime = Prisma.sql`(b."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}`
 
-  const [totals, prev, genders, cats, products, pays, trend, returns] = await Promise.all([
+  const [totals, prev, genders, cats, products, pays, trend, returns, cancelled] = await Promise.all([
     prisma.$queryRaw`SELECT count(*)::int AS bills, coalesce(sum(b."grandTotal"),0) AS sales,
         coalesce(sum(b.cgst + b.sgst),0) AS gst, coalesce(sum(b.change),0) AS change
       FROM "Bill" b WHERE ${where}`,
@@ -35,6 +36,8 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
     prisma.$queryRaw`SELECT count(*)::int AS count, coalesce(sum(c.total),0) AS total
       FROM "CreditNote" c WHERE c."createdAt" >= ${from} AND c."createdAt" < ${to}
       ${storeId ? Prisma.sql`AND c."storeId" = ${storeId}` : Prisma.empty}`,
+    prisma.$queryRaw`SELECT count(*)::int AS count, coalesce(sum(b."grandTotal"),0) AS total
+      FROM "Bill" b WHERE b."createdAt" >= ${from} AND b."createdAt" < ${to} AND b."cancelledAt" IS NOT NULL ${storeCond}`,
   ])
 
   const t = totals[0]
@@ -58,6 +61,7 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
     products: productsTotal,
     returns: r2(n(returns[0].total)),
     returnCount: returns[0].count,
+    cancelled: { count: cancelled[0].count, amount: r2(n(cancelled[0].total)) },
     net: r2(sales - n(returns[0].total)),
     prev: { sales: n(prev[0].sales), bills: prev[0].bills },
     gender,

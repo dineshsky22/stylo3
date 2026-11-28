@@ -60,10 +60,10 @@ export default function Cart({ rows, stock, staff, onUpdate, onRemove }) {
 
               <div className="line-controls">
                 {l.type === 'service' ? (
-                  <label className="stylist">
+                  <label className={'stylist' + (l.staffId ? '' : ' missing')} title="Every service needs a stylist">
                     <UserRound size={14} />
                     <select value={l.staffId || ''} onChange={(e) => onUpdate(l.key, { staffId: e.target.value })}>
-                      <option value="">Stylist (optional)</option>
+                      <option value="" disabled>{staff.length ? 'Select stylist *' : 'No stylists - add in Settings'}</option>
                       {staff.map((s) => (
                         <option key={s.id} value={s.id}>{s.name}</option>
                       ))}

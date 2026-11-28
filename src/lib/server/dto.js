@@ -82,6 +82,10 @@ export function billDto(b) {
     payments: b.payments.map((p) => ({ mode: p.mode, amount: num(p.amount), ...(p.ref ? { ref: p.ref } : {}), ...(p.meta ? { edc: p.meta } : {}) })),
     change: num(b.change),
     returned: Object.fromEntries(b.lines.filter((l) => l.returnedQty > 0).map((l) => [l.id, l.returnedQty])),
+    cancelled: b.cancelledAt ? { at: b.cancelledAt.toISOString(), by: b.cancelledBy, reason: b.cancelReason } : null,
+    edited: b.editedAt ? { at: b.editedAt.toISOString(), by: b.editedBy } : null,
+    history: Array.isArray(b.history) ? b.history : [],
+    hasReturns: (b._count?.creditNotes ?? 0) > 0,
   }
 }
 
@@ -89,5 +93,6 @@ export const BILL_INCLUDE = {
   store: true,
   cashier: true,
   payments: true,
+  _count: { select: { creditNotes: true } },
   lines: { include: { staff: true }, orderBy: { id: 'asc' } },
 }

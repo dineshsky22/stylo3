@@ -190,6 +190,14 @@ model Bill {
   change     Decimal @default(0) @db.Decimal(12, 2)
   gstSummary Json // [{ rate, taxable, cgst, sgst }]
 
+  // Admin corrections. A cancelled bill keeps its number but is left out of sales.
+  cancelledAt  DateTime?
+  cancelledBy  String    @default("") // name of the admin, as it was then
+  cancelReason String    @default("")
+  editedAt     DateTime?
+  editedBy     String    @default("")
+  history      Json      @default("[]") // [{ at, by, action, reason, before, after }]
+
   lines       BillLine[]
   payments    Payment[]
   creditNotes CreditNote[]
