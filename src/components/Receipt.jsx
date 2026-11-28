@@ -11,107 +11,121 @@ export function ReceiptPaper({ bill, paper = 80 }) {
   const { totals } = bill
   const business = bill.business || {}
   const hasGst = totals.cgst + totals.sgst > 0
+  const phone = bill.storePhone || business.phone
+  const date = new Date(bill.date)
   return (
     <div className={'receipt' + (bill.cancelled ? ' cancelled' : '')} id="receipt" data-paper={paper}>
       {bill.cancelled && <div className="r-void">CANCELLED</div>}
-      <div className="center">
+
+      <div className="r-header">
         {/* Plain img so the logo prints exactly as shown */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="r-logo" src="/stylo3-logo.png" alt={`${business.name} ${business.tagline}`} />
-        {bill.storeAddress && <div className="small">{bill.storeAddress}</div>}
-        {(bill.storePhone || business.phone) && <div className="small">Ph: {bill.storePhone || business.phone}</div>}
-        {business.gstin && <div className="small">GSTIN: {business.gstin}</div>}
+        <div className="r-branch">{[business.name || 'Stylo 3', bill.store].filter(Boolean).join(' ')}</div>
+        {bill.storeAddress && <div className="r-address">{bill.storeAddress}</div>}
+        {phone && <div className="r-contact">Ph: {phone}</div>}
+        {business.gstin && <div className="r-contact">GSTIN: {business.gstin}</div>}
         <div className="r-doc">{business.gstin ? 'TAX INVOICE' : 'INVOICE'}</div>
       </div>
-      <hr />
-      <div className="r-row small">
-        <span>Bill No: {bill.billNo}</span>
-        <span>{new Date(bill.date).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</span>
+
+      <div className="r-info">
+        <span>Bill No</span>
+        <b>{bill.billNo}</b>
+        <span>Date</span>
+        <b>
+          {date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })},{' '}
+          {date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+        </b>
+        <span>Customer</span>
+        <b>{bill.customer ? bill.customer.name : 'Walk-in'}</b>
+        {bill.customer?.phone && (
+          <>
+            <span>Mobile</span>
+            <b>{bill.customer.phone}</b>
+          </>
+        )}
+        {bill.customer?.gstin && (
+          <>
+            <span>GSTIN</span>
+            <b>{bill.customer.gstin}</b>
+          </>
+        )}
+        {bill.cashier && (
+          <>
+            <span>Billed by</span>
+            <b>{bill.cashier.name}</b>
+          </>
+        )}
       </div>
-      {bill.customer ? (
-        <div className="small">
-          <div>
-            Customer: {bill.customer.name} · {bill.customer.phone}
-          </div>
-          {bill.customer.gstin && <div>Customer GSTIN: {bill.customer.gstin}</div>}
-        </div>
-      ) : (
-        <div className="small">Customer: Walk-in</div>
-      )}
-      {bill.cashier && <div className="small">Billed by: {bill.cashier.name}</div>}
-      <hr />
-      <div className="r-cols r-head small">
+
+      <div className="r-cols r-thead">
         <span>Item</span>
         <span>Qty</span>
         <span>Rate</span>
         <span>Amount</span>
       </div>
-      <hr />
       {totals.rows.map((r) => (
         <div key={r.key} className="r-item">
-          <div>{r.name}</div>
-          <div className="r-cols small">
-            <span>{[r.hsn && `HSN ${r.hsn}`, r.gst > 0 && `GST ${r.gst}%`].filter(Boolean).join(' · ')}</span>
+          <div className="r-item-name">{r.name}</div>
+          <div className="r-cols">
+            <span className="r-meta">
+              {[r.staffId && r.staffName && `Stylist: ${r.staffName}`, r.hsn && `HSN ${r.hsn}`, r.gst > 0 && `GST ${r.gst}%`, r.discount > 0 && `${r.discount}% off`]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
             <span>{r.qty}</span>
             <span>{num(r.price)}</span>
             <span>{num(r.final)}</span>
           </div>
-          {(r.staffId || r.discount > 0) && (
-            <div className="small muted">
-              {r.staffId && `Stylist: ${r.staffName}`}
-              {r.staffId && r.discount > 0 && ' · '}
-              {r.discount > 0 && `${r.discount}% off`}
-            </div>
-          )}
         </div>
       ))}
-      <hr />
-      <div className="r-row small"><span>Gross amount</span><span>{num(totals.gross)}</span></div>
-      {totals.discount > 0 && <div className="r-row small"><span>Discount</span><span>-{num(totals.discount)}</span></div>}
-      {totals.roundOff !== 0 && <div className="r-row small"><span>Round off</span><span>{num(totals.roundOff)}</span></div>}
+
+      <div className="r-sums">
+        <div className="r-row"><span>Items</span><span>{totals.itemCount}</span></div>
+        <div className="r-row"><span>Gross amount</span><span>{num(totals.gross)}</span></div>
+        {totals.discount > 0 && <div className="r-row"><span>Discount</span><span>-{num(totals.discount)}</span></div>}
+        {totals.roundOff !== 0 && <div className="r-row"><span>Round off</span><span>{num(totals.roundOff)}</span></div>}
+      </div>
       <div className="r-row r-total"><span>NET AMOUNT</span><span>{inr(totals.grandTotal)}</span></div>
-      <div className="small">Items: {totals.itemCount}</div>
-      <hr />
 
       {hasGst && (
-      <>
-      <div className="small center">GST Summary</div>
-      <div className="r-gst small r-head">
-        <span>GST%</span>
-        <span>Taxable</span>
-        <span>CGST</span>
-        <span>SGST</span>
-      </div>
-      {totals.gstSummary.map((g) => (
-        <div key={g.rate} className="r-gst small">
-          <span>{g.rate}%</span>
-          <span>{num(g.taxable)}</span>
-          <span>{num(g.cgst)}</span>
-          <span>{num(g.sgst)}</span>
+        <div className="r-gst-block">
+          <div className="r-section">GST summary</div>
+          <div className="r-gst r-thead">
+            <span>GST%</span>
+            <span>Taxable</span>
+            <span>CGST</span>
+            <span>SGST</span>
+          </div>
+          {totals.gstSummary.map((g) => (
+            <div key={g.rate} className="r-gst">
+              <span>{g.rate}%</span>
+              <span>{num(g.taxable)}</span>
+              <span>{num(g.cgst)}</span>
+              <span>{num(g.sgst)}</span>
+            </div>
+          ))}
+          <div className="r-gst r-strong">
+            <span>Total</span>
+            <span>{num(totals.taxable)}</span>
+            <span>{num(totals.cgst)}</span>
+            <span>{num(totals.sgst)}</span>
+          </div>
         </div>
-      ))}
-      <div className="r-gst small r-head">
-        <span>Total</span>
-        <span>{num(totals.taxable)}</span>
-        <span>{num(totals.cgst)}</span>
-        <span>{num(totals.sgst)}</span>
-      </div>
-      </>
       )}
-      <hr />
 
-      {bill.payments.map((p, i) => (
-        <div key={i} className="r-row small"><span>Paid by {modeName(p.mode)}{p.edc ? ` (Paytm Appr ${p.ref}${p.edc.cardLast4 ? ` **${p.edc.cardLast4}` : ''})` : p.ref ? ` (${p.ref})` : ''}</span><span>{num(p.amount)}</span></div>
-      ))}
-      {bill.change > 0 && <div className="r-row small"><span>Change returned</span><span>{num(bill.change)}</span></div>}
-      {totals.savings > 0 && (
-        <>
-          <hr />
-          <div className="center r-save">You saved {inr(totals.savings)} on this bill</div>
-        </>
-      )}
-      <hr />
-      {business.receiptFooter && <div className="center small r-footer">{business.receiptFooter}</div>}
+      <div className="r-pay">
+        {bill.payments.map((p, i) => (
+          <div key={i} className="r-row">
+            <span>Paid by {modeName(p.mode)}{p.edc ? ` (Paytm Appr ${p.ref}${p.edc.cardLast4 ? ` **${p.edc.cardLast4}` : ''})` : p.ref ? ` (${p.ref})` : ''}</span>
+            <span>{num(p.amount)}</span>
+          </div>
+        ))}
+        {bill.change > 0 && <div className="r-row"><span>Change returned</span><span>{num(bill.change)}</span></div>}
+      </div>
+
+      {totals.savings > 0 && <div className="r-save">You saved {inr(totals.savings)} on this bill</div>}
+      {business.receiptFooter && <div className="r-footer">{business.receiptFooter}</div>}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import { PAYMENT_MODES } from '@/lib/constants'
 import { inr } from '@/lib/billing'
 import { api } from '@/lib/client-api'
@@ -13,7 +13,7 @@ const modeName = (id) => PAYMENT_MODES.find((m) => m.id === id)?.name || id
 const time = (d) => new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 // Reports > View bills: every bill in the selected period. Click one to open it.
-export default function BillsList({ range, store, tick, onOpen }) {
+export default function BillsList({ range, store, storeName, business, tick, onOpen }) {
   const [status, setStatus] = useState('all')
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
@@ -50,6 +50,20 @@ export default function BillsList({ range, store, tick, onOpen }) {
   const data = result.data
   const loading = result.key !== query
 
+  // One PDF with every bill in the list (same period, store, filter and search), items and payments included
+  const [pdf, setPdf] = useState({ busy: false, error: '' })
+  const download = async () => {
+    setPdf({ busy: true, error: '' })
+    try {
+      const [bills, { downloadBillsPdf }] = await Promise.all([api(`/api/bills/list?${query}&detail=1`), import('@/lib/report-pdf')])
+      const filterLabel = [status !== 'all' && STATUSES.find((x) => x.id === status)?.label, q && `"${q}"`].filter(Boolean).join(' · ')
+      downloadBillsPdf({ bills, range, storeName, business, filterLabel })
+      setPdf({ busy: false, error: '' })
+    } catch (e) {
+      setPdf({ busy: false, error: `Could not make the PDF: ${e.message}` })
+    }
+  }
+
   return (
     <div className="bills-panel" id="bills-list">
       <div className="bills-bar">
@@ -65,9 +79,13 @@ export default function BillsList({ range, store, tick, onOpen }) {
         <span className="hint">
           {data ? `${data.count} ${data.count === 1 ? 'bill' : 'bills'}${data.count > data.limit ? ` · latest ${data.limit} shown` : ''}` : ''}
         </span>
+        <button className="btn primary sm" onClick={download} disabled={pdf.busy || !data?.bills.length} title="Download all these bills as one PDF">
+          <Download size={14} /> {pdf.busy ? 'Preparing…' : 'Download'}
+        </button>
       </div>
 
       {result.error && <div className="error">{result.error}</div>}
+      {pdf.error && <div className="error">{pdf.error}</div>}
 
       <div className={'bills-table-wrap' + (loading ? ' loading' : '')}>
         <table className="items-table report-table bills-table">

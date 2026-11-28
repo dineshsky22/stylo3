@@ -28,7 +28,7 @@ const PERIODS = [
   { id: 'week', label: 'Week' },
   { id: 'month', label: 'Month' },
   { id: 'year', label: 'Year' },
-  { id: 'custom', label: 'Custom' },
+  { id: 'custom', label: 'Date range' },
 ]
 
 // Validated pair (light surface): men / women
@@ -131,16 +131,6 @@ function HBars({ rows, total, onTip, renderName, extra, compact }) {
   )
 }
 
-function downloadCsv(filename, rows) {
-  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
-  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
 export default function Reports({ stores, business, devices, onEditBill }) {
   const [period, setPeriod] = useState('day')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
@@ -208,33 +198,19 @@ export default function Reports({ stores, business, devices, onEditBill }) {
   const { male, female, unknown } = data.gender
   const genderTotal = male.amount + female.amount
 
-  const exportCsv = () => {
-    const rows = [
-      ['Stylo 3 sales report', range.label, storeName],
-      [],
-      ['Total sales', data.sales],
-      ['Bills', data.bills],
-      ['Average bill', data.avg],
-      ['Services', data.services],
-      ['Retail products', data.products],
-      ['GST collected', data.gst],
-      ['Returns', data.returns],
-      ['Net sales', data.net],
-      [],
-      ['Customer', 'Sales', 'Bills'],
-      ['Men', male.amount, male.bills],
-      ['Women', female.amount, female.bills],
-      [],
-      ['Category', 'Type', 'Qty', 'Sales'],
-      ...data.categories.map((c) => [c.name, c.type, c.qty, c.amount]),
-      [],
-      ['Product', 'Qty', 'Sales'],
-      ...data.products_.map((p) => [p.name, p.qty, p.amount]),
-      [],
-      ['Payment mode', 'Amount'],
-      ...data.payments.map((p) => [modeName(p.mode), p.amount]),
-    ]
-    downloadCsv(`stylo3-sales-${isoDate(range.from)}-${period}.csv`, rows)
+  // PDF of what is on screen, plus the list of bills in the period
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const downloadPdf = async () => {
+    setPdfBusy(true)
+    try {
+      const billsQuery = new URLSearchParams({ from: range.from.toISOString(), to: range.to.toISOString(), status: 'all', ...(store !== 'all' ? { storeId: store } : {}) })
+      const [bills, { downloadReportPdf }] = await Promise.all([api(`/api/bills/list?${billsQuery}`), import('@/lib/report-pdf')])
+      downloadReportPdf({ data, range, storeName, business, bills })
+    } catch (e) {
+      setResult((r) => ({ ...r, error: `Could not make the PDF: ${e.message}` }))
+    } finally {
+      setPdfBusy(false)
+    }
   }
 
   return (
@@ -248,9 +224,14 @@ export default function Reports({ stores, business, devices, onEditBill }) {
 
         {period === 'custom' ? (
           <div className="date-range">
-            <input type="date" value={isoDate(custom.from)} max={isoDate(custom.to)} onChange={(e) => e.target.value && setCustom({ ...custom, from: new Date(e.target.value + 'T00:00') })} />
-            <span>to</span>
-            <input type="date" value={isoDate(custom.to)} min={isoDate(custom.from)} max={isoDate(today)} onChange={(e) => e.target.value && setCustom({ ...custom, to: new Date(e.target.value + 'T00:00') })} />
+            <label>
+              <span>From</span>
+              <input type="date" value={isoDate(custom.from)} max={isoDate(custom.to)} onChange={(e) => e.target.value && setCustom({ ...custom, from: new Date(e.target.value + 'T00:00') })} />
+            </label>
+            <label>
+              <span>To</span>
+              <input type="date" value={isoDate(custom.to)} min={isoDate(custom.from)} max={isoDate(today)} onChange={(e) => e.target.value && setCustom({ ...custom, to: new Date(e.target.value + 'T00:00') })} />
+            </label>
           </div>
         ) : (
           <div className="period-nav">
@@ -280,7 +261,9 @@ export default function Reports({ stores, business, devices, onEditBill }) {
         <button className="btn ghost sm" onClick={() => setTick((t) => t + 1)} title="Refresh now">
           <RefreshCw size={14} /> {result.at ? `Updated ${result.at.toLocaleTimeString('en-IN', { timeStyle: 'short' })}` : 'Refresh'}
         </button>
-        <button className="btn outline sm" onClick={exportCsv}><Download size={14} /> Export CSV</button>
+        <button className="btn outline sm" onClick={downloadPdf} disabled={loading || pdfBusy}>
+          <Download size={14} /> {pdfBusy ? 'Preparing…' : 'Download PDF'}
+        </button>
       </div>
 
       {error && (
@@ -442,7 +425,7 @@ export default function Reports({ stores, business, devices, onEditBill }) {
               </div>
               <button className="icon-btn" onClick={() => setShowBills(false)}><X size={18} /></button>
             </div>
-            <BillsList range={range} store={store} tick={tick} onOpen={setOpenBill} />
+            <BillsList range={range} store={store} storeName={storeName} business={business} tick={tick} onOpen={setOpenBill} />
           </div>
         </div>
       )}

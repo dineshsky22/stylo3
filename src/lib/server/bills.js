@@ -316,7 +316,8 @@ export async function recentBills(storeId, take = 8) {
 }
 
 // Admin: bills in a period for the Reports > Bills list
-export async function listBills({ from, to, storeId, q, status }) {
+// detail: also send the items and payments of each bill (for the "download all bills" PDF)
+export async function listBills({ from, to, storeId, q, status, detail = false }) {
   const text = String(q || '').trim()
   const where = {
     createdAt: { gte: from, lt: to },
@@ -352,6 +353,14 @@ export async function listBills({ from, to, storeId, q, status }) {
         cashier: { select: { name: true } },
         payments: { select: { mode: true } },
         _count: { select: { creditNotes: true } },
+        ...(detail
+          ? {
+              change: true,
+              cancelReason: true,
+              lines: { orderBy: { id: 'asc' }, select: { name: true, type: true, qty: true, price: true, amount: true, staff: { select: { name: true } } } },
+              payments: { select: { mode: true, amount: true } },
+            }
+          : {}),
       },
     }),
     prisma.bill.count({ where }),
@@ -373,6 +382,14 @@ export async function listBills({ from, to, storeId, q, status }) {
       status: b.cancelledAt ? 'cancelled' : 'active',
       edited: !!b.editedAt,
       returned: b._count.creditNotes > 0,
+      ...(detail
+        ? {
+            change: num(b.change),
+            cancelReason: b.cancelReason,
+            lines: b.lines.map((l) => ({ name: l.name, type: l.type === 'PRODUCT' ? 'product' : 'service', qty: l.qty, price: num(l.price), amount: num(l.amount), stylist: l.staff?.name || '' })),
+            payments: b.payments.map((p) => ({ mode: p.mode, amount: num(p.amount) })),
+          }
+        : {}),
     })),
   }
 }
