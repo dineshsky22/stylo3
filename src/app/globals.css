@@ -3212,3 +3212,14 @@ a.top-btn {
   border: none;
   outline: none;
 }
+
+/* Dialog titles stay at the top while the dialog content scrolls */
+.modal > .modal-head {
+  position: sticky;
+  top: -22px;
+  z-index: 5;
+  background: #fff;
+  margin: -22px -22px 0;
+  padding: 22px 22px 10px;
+  border-radius: 20px 20px 0 0;
+}
