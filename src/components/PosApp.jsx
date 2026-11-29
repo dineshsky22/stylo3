@@ -69,6 +69,8 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   const [customer, setCustomerState] = useState(draftOk ? draft.customer : null)
   const [gender, setGender] = useState(draftOk ? draft.gender : '')
   const [lines, setLines] = useState(draftOk ? draft.lines : [])
+  // Bill discount: { type: 'percent' | 'flat', value }
+  const [discount, setDiscount] = useState((draftOk && draft.discount) || NO_DISCOUNT)
   // Admin correcting a saved bill: { billNo, date, total, stockBack, walletBack, customerId }
   const [editing, setEditing] = useState(draftOk ? draft.editing || null : null)
   const [showSettings, setShowSettings] = useState(false)
@@ -154,11 +156,20 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
 
   // Save the unfinished bill on every change
   useEffect(() => {
-    if (lines.length || customer || gender || editing) localStorage.setItem(draftKey(user.id), JSON.stringify({ storeId, customer, gender, lines, editing }))
+    if (lines.length || customer || gender || editing) localStorage.setItem(draftKey(user.id), JSON.stringify({ storeId, customer, gender, lines, discount, editing }))
     else localStorage.removeItem(draftKey(user.id))
-  }, [user.id, storeId, customer, gender, lines, editing])
+  }, [user.id, storeId, customer, gender, lines, discount, editing])
 
-  const totals = useMemo(() => calcBill(lines, NO_DISCOUNT), [lines])
+  const totals = useMemo(() => calcBill(lines, discount), [lines, discount])
+
+  // Keeps the discount between 0 and 100% / the bill amount
+  const changeDiscount = (type, raw) => {
+    const gross = calcBill(lines, NO_DISCOUNT).gross
+    let value = raw === '' ? '' : Math.max(0, Number(raw) || 0)
+    if (value !== '') value = Math.min(value, type === 'percent' ? 100 : gross)
+    setDiscount({ type, value })
+    setError('')
+  }
   const cartQty = useMemo(() => lines.reduce((m, l) => ({ ...m, [l.id]: (m[l.id] || 0) + l.qty }), {}), [lines])
 
   // Returns an error message, or null when the item was added
@@ -201,6 +212,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     setCustomerState(null)
     setGender('')
     setLines([])
+    setDiscount(NO_DISCOUNT)
     setEditing(null)
     setError('')
   }
@@ -274,6 +286,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
           customerId: customer?.id || null,
           gender,
           lines: lines.map((l) => ({ itemId: l.id, qty: l.qty, staffId: l.staffId || null, ...(l.priceMax ? { price: l.price } : {}) })),
+          discount: { type: discount.type, value: Number(discount.value) || 0 },
           payments,
         },
       })
@@ -289,7 +302,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   const holdBill = async () => {
     if (!lines.length || editing) return
     try {
-      await api('/api/held', { method: 'POST', body: { storeId, customer, gender, lines } })
+      await api('/api/held', { method: 'POST', body: { storeId, customer, gender, lines, discount } })
       reset()
       loadHeld()
     } catch (e) {
@@ -324,6 +337,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         return { ...c, price, priceMin: c.price, key: l.key, qty: l.qty, staffId: l.staffId, discount: 0 }
       })
     setLines(restored)
+    setDiscount(h.discount || NO_DISCOUNT)
     if (restored.length < h.lines.length) setError('Some items on the held bill are no longer available and were removed')
     setShowHeld(false)
     loadHeld()
@@ -362,6 +376,8 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         fromBill: true,
       })),
     )
+    // The saved discount comes back as a rupee amount
+    setDiscount(bill.totals.discount > 0 ? { type: 'flat', value: bill.totals.discount } : NO_DISCOUNT)
     setEditing({ billNo: bill.billNo, date: bill.date, total: bill.totals.grandTotal, stockBack, walletBack, customerId: c?.id || null })
     setError('')
     setView('billing')
@@ -477,9 +493,34 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
               )}
               <div className="summary-total">
                 <span>Total</span>
-                <span>{inr(totals.grandTotal)}</span>
+                {lines.length > 0 && (
+                  <div className="disc-input">
+                    <span className="disc-label">Discount</span>
+                    <div className="seg" role="group" aria-label="Discount type">
+                      {[['percent', '%'], ['flat', '₹']].map(([t, label]) => (
+                        <button key={t} type="button" className={discount.type === t ? 'active' : ''} onClick={() => changeDiscount(t, discount.value)} title={t === 'percent' ? 'Discount in percent' : 'Discount in rupees'}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      aria-label="Discount"
+                      value={discount.value || ''}
+                      onChange={(e) => changeDiscount(discount.type, e.target.value)}
+                    />
+                  </div>
+                )}
+                <div className="total-amount">
+                  <b>{inr(totals.grandTotal)}</b>
+                  {totals.discount > 0 && <small title={`Bill amount ${inr(totals.gross)}`}>−{inr(totals.discount)} discount</small>}
+                </div>
               </div>
-              {totals.savings > 0 && <div className="savings">Customer saves {inr(totals.savings)} on this bill</div>}
+              {totals.savings > totals.discount && <div className="savings">Customer saves {inr(totals.savings)} on this bill</div>}
             </div>
 
             {(error || catalogError) && <div className="error">{error || catalogError}</div>}
@@ -566,7 +607,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
                     {h.by ? ` · ${h.by}` : ''}
                   </div>
                 </div>
-                <span>{inr(calcBill(h.lines.map((l) => ({ ...l, discount: 0 })), NO_DISCOUNT).grandTotal)}</span>
+                <span>{inr(calcBill(h.lines.map((l) => ({ ...l, discount: 0 })), h.discount || NO_DISCOUNT).grandTotal)}</span>
               </button>
             ))}
           </div>

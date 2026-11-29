@@ -27,12 +27,12 @@ function HistoryEntry({ h }) {
       {h.reason && <div className="hint">Reason: {h.reason}</div>}
       {h.before && (
         <div className="hint">
-          Before: {inr(h.before.total)} · {h.before.customer} · {h.before.items.join(', ')}
+          Before: {inr(h.before.total)}{h.before.discount > 0 ? ` (discount ${inr(h.before.discount)})` : ''} · {h.before.customer} · {h.before.items.join(', ')}
         </div>
       )}
       {h.after && (
         <div className="hint">
-          After: {inr(h.after.total)} · {h.after.customer} · {h.after.items.join(', ')}
+          After: {inr(h.after.total)}{h.after.discount > 0 ? ` (discount ${inr(h.after.discount)})` : ''} · {h.after.customer} · {h.after.items.join(', ')}
         </div>
       )}
     </li>

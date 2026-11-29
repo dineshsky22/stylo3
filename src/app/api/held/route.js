@@ -14,7 +14,7 @@ export const POST = route(async ({ request, user }) => {
   const body = await readJson(request)
   const storeId = resolveStoreId(user, body.storeId)
   if (!Array.isArray(body.lines) || !body.lines.length) fail(400, 'The bill is empty')
-  const data = { customer: body.customer || null, gender: body.gender || '', lines: body.lines.slice(0, 200) }
+  const data = { customer: body.customer || null, gender: body.gender || '', lines: body.lines.slice(0, 200), discount: ['percent', 'flat'].includes(body.discount?.type) ? { type: body.discount.type, value: Number(body.discount.value) || 0 } : null }
   const h = await prisma.heldBill.create({ data: { storeId, userId: user.id, data }, include: { user: true } })
   return { held: dto(h) }
 })

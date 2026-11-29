@@ -2,7 +2,7 @@ import 'server-only'
 import { prisma } from '../db'
 import { fail, num } from '../api'
 import { calcBill, r2 } from '../billing'
-import { NO_DISCOUNT, PAYMENT_MODES } from '../constants'
+import { PAYMENT_MODES } from '../constants'
 import { BILL_INCLUDE, billDto, itemDto } from './dto'
 
 const MODES = PAYMENT_MODES.map((m) => m.id)
@@ -15,6 +15,16 @@ async function nextNumber(tx, storeId, kind) {
     create: { storeId, kind, value: 1 },
   })
   return c.value
+}
+
+// Bill discount: { type: 'percent' | 'flat', value }
+function readDiscount(d, gross) {
+  if (!d || !Number(d.value)) return { type: 'flat', value: 0 }
+  const value = r2(Number(d.value))
+  if (!['percent', 'flat'].includes(d.type) || !Number.isFinite(value) || value < 0) fail(400, 'Invalid discount')
+  if (d.type === 'percent' && value > 100) fail(400, 'Discount cannot be more than 100%')
+  if (d.type === 'flat' && value > gross) fail(400, `Discount cannot be more than the bill amount (₹${gross})`)
+  return { type: d.type, value }
 }
 
 // Checks the items and payments sent by the browser and works out prices, GST and totals from the database.
@@ -64,12 +74,13 @@ async function prepareBill(input, original = null) {
   // Every service must say which stylist did it
   const noStylist = calcLines.find((l) => l.type === 'service' && !l.staffId)
   if (noStylist) fail(400, `Select the stylist for ${noStylist.name}`)
-  const totals = calcBill(calcLines, NO_DISCOUNT)
+  const gross = r2(calcLines.reduce((s, l) => s + l.price * l.qty, 0))
+  const totals = calcBill(calcLines, readDiscount(input.discount, gross))
 
   const payments = (Array.isArray(input.payments) ? input.payments : [])
     .map((p) => ({ mode: p.mode, amount: r2(Number(p.amount)), ref: String(p.ref || '').trim().slice(0, 40), meta: p.edc || null }))
     .filter((p) => p.amount > 0)
-  if (!payments.length) fail(400, 'Add a payment')
+  if (!payments.length && totals.grandTotal > 0) fail(400, 'Add a payment') // a fully discounted (free) bill needs none
   if (payments.some((p) => !MODES.includes(p.mode) || !Number.isFinite(p.amount))) fail(400, 'Invalid payment')
   const paid = r2(payments.reduce((s, p) => s + p.amount, 0))
   const cash = r2(payments.filter((p) => p.mode === 'cash').reduce((s, p) => s + p.amount, 0))
@@ -176,6 +187,7 @@ function billData(prep, customer) {
 // Short summary kept in the bill's history
 const snapshot = (b) => ({
   total: num(b.grandTotal),
+  discount: num(b.discount),
   customer: b.customerName || 'Walk-in',
   gender: b.gender,
   items: b.lines.map((l) => `${l.name} x${l.qty}`),
@@ -226,7 +238,7 @@ export async function updateBill(user, billNo, input) {
     await tx.billLine.deleteMany({ where: { billId: current.id } })
     await tx.payment.deleteMany({ where: { billId: current.id } })
     const now = new Date()
-    const after = { total: prep.totals.grandTotal, customer: customer?.name || 'Walk-in', gender: prep.gender, items: prep.totals.rows.map((r) => `${r.name} x${r.qty}`), payments: prep.payments.map((p) => `${p.mode} ${p.amount}`) }
+    const after = { total: prep.totals.grandTotal, discount: prep.totals.discount, customer: customer?.name || 'Walk-in', gender: prep.gender, items: prep.totals.rows.map((r) => `${r.name} x${r.qty}`), payments: prep.payments.map((p) => `${p.mode} ${p.amount}`) }
     const entry = { at: now.toISOString(), by: user.name, action: 'edited', reason: String(input.reason || '').trim().slice(0, 200), before: snapshot(current), after }
     return tx.bill.update({
       where: { id: current.id },
@@ -346,6 +358,7 @@ export async function listBills({ from, to, storeId, q, status, detail = false }
         customerPhone: true,
         gender: true,
         grandTotal: true,
+        discount: true,
         itemCount: true,
         cancelledAt: true,
         editedAt: true,
@@ -376,6 +389,7 @@ export async function listBills({ from, to, storeId, q, status, detail = false }
       phone: b.customerPhone || '',
       gender: b.gender === 'MALE' ? 'male' : 'female',
       total: num(b.grandTotal),
+      discount: num(b.discount),
       items: b.itemCount,
       cashier: b.cashier?.name || '',
       modes: [...new Set(b.payments.map((p) => p.mode))],

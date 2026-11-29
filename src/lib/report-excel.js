@@ -95,9 +95,9 @@ function setWidths(ws, widths) {
 // One row per bill
 function billsSheet(wb, list, heading, subtitle) {
   const ws = wb.addWorksheet('Bills', { views: [{ state: 'frozen', ySplit: 6 }] })
-  setWidths(ws, [14, 22, 22, 15, 10, 8, 26, 16, 16, 14, 30])
+  setWidths(ws, [14, 22, 22, 15, 10, 8, 26, 16, 14, 16, 14, 30])
   const counted = list.filter((b) => b.status !== 'cancelled')
-  const start = titleBlock(ws, heading, subtitle, 11)
+  const start = titleBlock(ws, heading, subtitle, 12)
   const t = table(
     ws,
     start,
@@ -110,6 +110,7 @@ function billsSheet(wb, list, heading, subtitle) {
       { header: 'Items', key: 'items', num: true },
       { header: 'Paid by', key: 'paid' },
       { header: 'Billed by', key: 'cashier' },
+      { header: 'Discount', key: 'discount', money: true },
       { header: 'Amount', key: 'total', money: true },
       { header: 'Status', key: 'status' },
       { header: 'Note', key: 'note', wrap: true },
@@ -123,16 +124,17 @@ function billsSheet(wb, list, heading, subtitle) {
       items: b.items,
       paid: b.payments ? b.payments.map((p) => `${modeName(p.mode)} ₹${p.amount.toLocaleString('en-IN')}`).join(' + ') : b.modes.map(modeName).join(', '),
       cashier: b.cashier,
+      discount: b.discount || 0,
       total: b.total,
       status: b.status === 'cancelled' ? 'Cancelled' : b.edited ? 'Edited' : 'OK',
       note: b.status === 'cancelled' ? b.cancelReason || '' : b.returned ? 'Products returned' : '',
     })),
     {
       highlight: (row) => row.status === 'Cancelled',
-      totals: { billNo: `Total (${counted.length} ${counted.length === 1 ? 'bill' : 'bills'})`, total: counted.reduce((s, b) => s + b.total, 0), note: list.length > counted.length ? 'Cancelled bills (in red) are not in the total' : '' },
+      totals: { billNo: `Total (${counted.length} ${counted.length === 1 ? 'bill' : 'bills'})`, discount: counted.reduce((s, b) => s + (b.discount || 0), 0), total: counted.reduce((s, b) => s + b.total, 0), note: list.length > counted.length ? 'Cancelled bills (in red) are not in the total' : '' },
     },
   )
-  ws.autoFilter = { from: { row: t.headerRow, column: 1 }, to: { row: t.lastRow - 1, column: 11 } }
+  ws.autoFilter = { from: { row: t.headerRow, column: 1 }, to: { row: t.lastRow - 1, column: 12 } }
   ws.views = [{ state: 'frozen', ySplit: t.headerRow }]
 }
 
@@ -229,6 +231,7 @@ export async function downloadReportExcel({ data, range, storeName, business, bi
       { k: 'Average bill', v: data.avg, d: 'per bill' },
       { k: 'Services', v: data.services, d: `${Math.round(share(data.services, total) * 100)}% of sales` },
       { k: 'Retail products', v: data.products, d: `${Math.round(share(data.products, total) * 100)}% of sales` },
+      ...(data.discount > 0 ? [{ k: 'Discounts given', v: data.discount, d: `on ${data.discountBills} ${data.discountBills === 1 ? 'bill' : 'bills'} (already taken off sales)` }] : []),
       { k: 'Returns', v: data.returns, d: `${data.returnCount} credit notes` },
       { k: 'Net sales (after returns)', v: data.net, d: '' },
       ...(data.cancelled?.count ? [{ k: 'Cancelled bills (not counted)', v: data.cancelled.amount, d: `${data.cancelled.count} ${data.cancelled.count === 1 ? 'bill' : 'bills'}` }] : []),

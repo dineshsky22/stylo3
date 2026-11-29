@@ -17,7 +17,8 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
 
   const [totals, prev, genders, cats, products, pays, trend, returns, cancelled] = await Promise.all([
     prisma.$queryRaw`SELECT count(*)::int AS bills, coalesce(sum(b."grandTotal"),0) AS sales,
-        coalesce(sum(b.cgst + b.sgst),0) AS gst, coalesce(sum(b.change),0) AS change
+        coalesce(sum(b.cgst + b.sgst),0) AS gst, coalesce(sum(b.change),0) AS change,
+        coalesce(sum(b.discount),0) AS discount, count(*) FILTER (WHERE b.discount > 0)::int AS "discountBills"
       FROM "Bill" b WHERE ${where}`,
     prevFrom
       ? prisma.$queryRaw`SELECT count(*)::int AS bills, coalesce(sum(b."grandTotal"),0) AS sales FROM "Bill" b WHERE ${range(prevFrom, prevTo)}`
@@ -57,6 +58,8 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
     bills: t.bills,
     avg: t.bills ? r2(sales / t.bills) : 0,
     gst: r2(n(t.gst)),
+    discount: r2(n(t.discount)),
+    discountBills: t.discountBills,
     services,
     products: productsTotal,
     returns: r2(n(returns[0].total)),
