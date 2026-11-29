@@ -95,9 +95,9 @@ function setWidths(ws, widths) {
 // One row per bill
 function billsSheet(wb, list, heading, subtitle) {
   const ws = wb.addWorksheet('Bills', { views: [{ state: 'frozen', ySplit: 6 }] })
-  setWidths(ws, [14, 22, 22, 15, 10, 8, 26, 16, 14, 16, 14, 30])
+  setWidths(ws, [14, 22, 22, 15, 10, 8, 24, 26, 16, 14, 16, 14, 30])
   const counted = list.filter((b) => b.status !== 'cancelled')
-  const start = titleBlock(ws, heading, subtitle, 12)
+  const start = titleBlock(ws, heading, subtitle, 13)
   const t = table(
     ws,
     start,
@@ -108,6 +108,7 @@ function billsSheet(wb, list, heading, subtitle) {
       { header: 'Mobile', key: 'phone' },
       { header: 'Gender', key: 'gender' },
       { header: 'Items', key: 'items', num: true },
+      { header: 'Stylists', key: 'stylists', wrap: true },
       { header: 'Paid by', key: 'paid' },
       { header: 'Billed by', key: 'cashier' },
       { header: 'Discount', key: 'discount', money: true },
@@ -122,6 +123,7 @@ function billsSheet(wb, list, heading, subtitle) {
       phone: b.phone || '',
       gender: b.gender === 'female' ? 'Female' : 'Male',
       items: b.items,
+      stylists: [...new Set((b.lines || []).map((l) => l.stylist).filter(Boolean))].join(', '),
       paid: b.payments ? b.payments.map((p) => `${modeName(p.mode)} ₹${p.amount.toLocaleString('en-IN')}`).join(' + ') : b.modes.map(modeName).join(', '),
       cashier: b.cashier,
       discount: b.discount || 0,
@@ -134,7 +136,7 @@ function billsSheet(wb, list, heading, subtitle) {
       totals: { billNo: `Total (${counted.length} ${counted.length === 1 ? 'bill' : 'bills'})`, discount: counted.reduce((s, b) => s + (b.discount || 0), 0), total: counted.reduce((s, b) => s + b.total, 0), note: list.length > counted.length ? 'Cancelled bills (in red) are not in the total' : '' },
     },
   )
-  ws.autoFilter = { from: { row: t.headerRow, column: 1 }, to: { row: t.lastRow - 1, column: 12 } }
+  ws.autoFilter = { from: { row: t.headerRow, column: 1 }, to: { row: t.lastRow - 1, column: 13 } }
   ws.views = [{ state: 'frozen', ySplit: t.headerRow }]
 }
 
@@ -270,6 +272,23 @@ export async function downloadReportExcel({ data, range, storeName, business, bi
       ],
       trend.map((t) => ({ d: t.long, a: t.amount, b: t.bills })),
       { title: range.unit === 'hour' ? 'Sales by hour' : range.unit === 'month' ? 'Sales by month' : 'Sales by day', totals: { d: 'Total', a: data.sales, b: data.bills } },
+    ).next
+  }
+
+  if (data.stylists?.length) {
+    const st = data.stylists.reduce((s, x) => s + x.amount, 0)
+    r = table(
+      ws,
+      r,
+      [
+        { header: 'Stylist', key: 'n' },
+        { header: 'Service sales', key: 'a', money: true },
+        { header: 'Services', key: 'q', num: true },
+        { header: 'Share', key: 's', pct: true },
+        { header: 'Customers (bills)', key: 'b', num: true },
+      ],
+      data.stylists.map((x) => ({ n: x.name, a: x.amount, q: x.qty, s: share(x.amount, st), b: x.bills })),
+      { title: 'Sales by stylist', totals: { n: 'Total', a: st, q: data.stylists.reduce((s, x) => s + x.qty, 0) } },
     ).next
   }
 

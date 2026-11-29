@@ -15,7 +15,7 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
   const where = range(from, to)
   const localTime = Prisma.sql`(b."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}`
 
-  const [totals, prev, genders, cats, products, pays, trend, returns, cancelled] = await Promise.all([
+  const [totals, prev, genders, cats, products, pays, trend, returns, cancelled, stylists] = await Promise.all([
     prisma.$queryRaw`SELECT count(*)::int AS bills, coalesce(sum(b."grandTotal"),0) AS sales,
         coalesce(sum(b.cgst + b.sgst),0) AS gst, coalesce(sum(b.change),0) AS change,
         coalesce(sum(b.discount),0) AS discount, count(*) FILTER (WHERE b.discount > 0)::int AS "discountBills"
@@ -39,6 +39,10 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
       ${storeId ? Prisma.sql`AND c."storeId" = ${storeId}` : Prisma.empty}`,
     prisma.$queryRaw`SELECT count(*)::int AS count, coalesce(sum(b."grandTotal"),0) AS total
       FROM "Bill" b WHERE b."createdAt" >= ${from} AND b."createdAt" < ${to} AND b."cancelledAt" IS NOT NULL ${storeCond}`,
+    // Services done by each stylist
+    prisma.$queryRaw`SELECT s.name, count(DISTINCT b.id)::int AS bills, sum(l.qty)::int AS qty, sum(l.amount) AS amount
+      FROM "BillLine" l JOIN "Bill" b ON b.id = l."billId" LEFT JOIN "Staff" s ON s.id = l."staffId"
+      WHERE ${where} AND l.type = 'SERVICE' GROUP BY s.name ORDER BY amount DESC`,
   ])
 
   const t = totals[0]
@@ -73,6 +77,7 @@ export async function salesReport({ from, to, storeId, unit, prevFrom, prevTo })
       .sort((a, b) => b.amount - a.amount),
     products_: products.map((p) => ({ id: p.id, name: p.name, category: p.category, qty: p.qty, amount: r2(n(p.amount)) })),
     payments,
+    stylists: stylists.map((x) => ({ name: x.name || 'Not selected', bills: x.bills, qty: x.qty, amount: r2(n(x.amount)) })),
     trend: Object.fromEntries(trend.map((x) => [x.key, { amount: r2(n(x.amount)), bills: x.bills }])),
   }
 }
