@@ -1455,6 +1455,39 @@ kbd {
   display: flex;
   gap: 10px;
 }
+.wa-send {
+  margin-bottom: 10px;
+}
+.wa-row {
+  display: flex;
+  gap: 8px;
+}
+.wa-row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+.btn.wa {
+  background: #1fa855;
+  border-color: #1fa855;
+  color: #fff;
+  white-space: nowrap;
+}
+.btn.wa:hover {
+  background: #178a45;
+}
+.btn.wa:only-child {
+  flex: 1;
+  justify-content: center;
+}
+.wa-note {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
 
 /* ================= Animations ================= */
 @keyframes fade-in {

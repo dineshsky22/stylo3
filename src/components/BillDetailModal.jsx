@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Ban, History, Loader2, Pencil, Printer, X } from 'lucide-react'
 import { ReceiptPaper } from '@/components/Receipt'
+import WhatsAppSend from '@/components/WhatsAppSend'
 import { PAYMENT_MODES } from '@/lib/constants'
 import { inr } from '@/lib/billing'
 import { api } from '@/lib/client-api'
@@ -170,6 +171,8 @@ export default function BillDetailModal({ billNo, business, devices, onEdit, onC
                   )}
                 </div>
               )}
+
+              <WhatsAppSend key={bill.billNo} bill={bill} />
 
               {bill.history.length > 0 && (
                 <div className="bill-history">

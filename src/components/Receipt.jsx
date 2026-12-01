@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Plus, Printer } from 'lucide-react'
 import { PAYMENT_MODES } from '@/lib/constants'
 import { inr } from '@/lib/billing'
+import WhatsAppSend from '@/components/WhatsAppSend'
 
 const modeName = (id) => PAYMENT_MODES.find((m) => m.id === id)?.name || id
 const num = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -162,6 +163,7 @@ export default function Receipt({ bill, devices, isNew = false, onClose, closeLa
         {printMsg && (
           <div className="error no-print"><AlertTriangle size={14} /> {printMsg}</div>
         )}
+        <WhatsAppSend bill={bill} />
         <div className="receipt-actions no-print">
           <button className="btn outline lg grow" onClick={print}><Printer size={18} /> {isNew && devices?.settings.printer.autoPrint ? 'Print again' : 'Print'}</button>
           <button className="btn primary lg grow" autoFocus onClick={onClose}><Plus size={18} /> {closeLabel}</button>
