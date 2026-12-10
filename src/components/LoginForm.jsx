@@ -24,7 +24,9 @@ export default function LoginForm({ storeNames = [], business }) {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not sign in')
       // Full page load so the app starts fresh for this user
-      window.location.replace('/')
+      // Back to the membership card that was scanned, if any
+      const next = new URLSearchParams(window.location.search).get('next') || ''
+      window.location.replace(/^\/m\/[A-Za-z0-9%-]+$/.test(next) ? next : '/')
     } catch (err) {
       setError(err.message)
       setBusy(false)

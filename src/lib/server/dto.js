@@ -79,7 +79,12 @@ export function billDto(b) {
       grandTotal: num(b.grandTotal),
       itemCount: b.itemCount,
     },
-    payments: b.payments.map((p) => ({ mode: p.mode, amount: num(p.amount), ...(p.ref ? { ref: p.ref } : {}), ...(p.meta ? { edc: p.meta } : {}) })),
+    payments: b.payments.map((p) => ({
+      mode: p.mode,
+      amount: num(p.amount),
+      ...(p.ref ? { ref: p.ref } : {}),
+      ...(p.meta ? (p.mode === 'membership' ? { card: { balanceAfter: num(p.meta.balanceAfter) } } : { edc: p.meta }) : {}),
+    })),
     change: num(b.change),
     returned: Object.fromEntries(b.lines.filter((l) => l.returnedQty > 0).map((l) => [l.id, l.returnedQty])),
     cancelled: b.cancelledAt ? { at: b.cancelledAt.toISOString(), by: b.cancelledBy, reason: b.cancelReason } : null,

@@ -1,4 +1,4 @@
-// Fresh start before real use: removes every bill, return, held bill, drawer log and customer.
+// Fresh start before real use: removes every bill, return, held bill, drawer log, membership card and customer.
 // - Products sold on bills that were not cancelled go back into stock (cancelled and returned ones already did).
 // - Bill numbers start again from TVM-00001.
 // - Keeps items, stock, stylists, logins, stores and settings.
@@ -28,6 +28,7 @@ async function main() {
     heldBills: await prisma.heldBill.findMany(),
     drawerLogs: await prisma.drawerLog.findMany(),
     customers: await prisma.customer.findMany(),
+    memberships: await prisma.membership.findMany({ include: { txns: true } }),
     counters: await prisma.counter.findMany(),
   }
   fs.mkdirSync(folder, { recursive: true })
@@ -56,6 +57,9 @@ async function main() {
       await tx.stock.upsert({ where: { storeId_itemId: { storeId, itemId } }, update: { qty: { increment: qty } }, create: { storeId, itemId, qty } })
     }
     return {
+      membershipTxns: (await tx.membershipTxn.deleteMany()).count,
+      membershipOtps: (await tx.membershipOtp.deleteMany()).count,
+      memberships: (await tx.membership.deleteMany()).count,
       payments: (await tx.payment.deleteMany()).count,
       billLines: (await tx.billLine.deleteMany()).count,
       creditNotes: (await tx.creditNote.deleteMany()).count,

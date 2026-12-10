@@ -15,8 +15,10 @@ function refundNote(bill) {
   for (const p of bill.payments) if (p.mode !== 'wallet') back[p.mode] = (back[p.mode] || 0) + p.amount
   if (back.cash) back.cash -= bill.change || 0
   const wallet = bill.payments.filter((p) => p.mode === 'wallet').reduce((s, p) => s + p.amount, 0)
+  const cards = bill.payments.filter((p) => p.mode === 'membership')
+  delete back.membership
   const give = Object.entries(back).filter(([, a]) => a > 0).map(([m, a]) => `${inr(a)} by ${modeName(m)}`)
-  return { give, wallet }
+  return { give, wallet, cards }
 }
 
 function HistoryEntry({ h }) {
@@ -40,8 +42,8 @@ function HistoryEntry({ h }) {
   )
 }
 
-// Admin: look at a saved bill, reprint it, edit it or cancel it
-export default function BillDetailModal({ billNo, business, devices, onEdit, onChanged, onClose }) {
+// Admin: look at a saved bill, reprint it, edit it or cancel it. Manager (canChange false): look and reprint only.
+export default function BillDetailModal({ billNo, business, devices, canChange = true, onEdit, onChanged, onClose }) {
   const [bill, setBill] = useState(null)
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState(false)
@@ -144,6 +146,7 @@ export default function BillDetailModal({ billNo, business, devices, onEdit, onC
                   <ul>
                     {refund.give.length > 0 && <li>Give back to the customer: {refund.give.join(' + ')}</li>}
                     {refund.wallet > 0 && <li>{inr(refund.wallet)} goes back to the customer&apos;s wallet</li>}
+                    {refund.cards.map((p, i) => <li key={i}>{inr(p.amount)} goes back to membership card {p.ref}</li>)}
                     {bill.totals.rows.some((r) => r.type === 'product') && <li>Products go back into stock</li>}
                     <li>The bill number stays, marked cancelled. It is left out of sales reports.</li>
                   </ul>
@@ -163,7 +166,7 @@ export default function BillDetailModal({ billNo, business, devices, onEdit, onC
                   {!bill.cancelled && (
                     <button className="btn outline" onClick={print}><Printer size={16} /> Print again</button>
                   )}
-                  {!locked && (
+                  {!locked && canChange && (
                     <>
                       <button className="btn primary" onClick={() => onEdit(bill)}><Pencil size={16} /> Edit bill</button>
                       <button className="btn outline danger-text" onClick={() => setCancelling(true)}><Ban size={16} /> Cancel bill</button>

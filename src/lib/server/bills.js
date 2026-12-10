@@ -4,18 +4,10 @@ import { fail, num } from '../api'
 import { calcBill, r2 } from '../billing'
 import { PAYMENT_MODES } from '../constants'
 import { BILL_INCLUDE, billDto, itemDto } from './dto'
+import { docNo, nextNumber } from './counters'
+import { giveBackMembership, normCardNo, recordMembershipSpend, spendMembership } from './memberships'
 
 const MODES = PAYMENT_MODES.map((m) => m.id)
-const docNo = (prefix, code, n) => `${prefix}${code}-${String(n).padStart(5, '0')}`
-
-async function nextNumber(tx, storeId, kind) {
-  const c = await tx.counter.upsert({
-    where: { storeId_kind: { storeId, kind } },
-    update: { value: { increment: 1 } },
-    create: { storeId, kind, value: 1 },
-  })
-  return c.value
-}
 
 // Bill discount: { type: 'percent' | 'flat', value }
 function readDiscount(d, gross) {
@@ -78,22 +70,31 @@ async function prepareBill(input, original = null) {
   const totals = calcBill(calcLines, readDiscount(input.discount, gross))
 
   const payments = (Array.isArray(input.payments) ? input.payments : [])
-    .map((p) => ({ mode: p.mode, amount: r2(Number(p.amount)), ref: String(p.ref || '').trim().slice(0, 40), meta: p.edc || null }))
+    .map((p) =>
+      p.mode === 'membership'
+        ? { mode: p.mode, amount: r2(Number(p.amount)), ref: normCardNo(p.ref).slice(0, 40), meta: null, otpId: p.otpId ? String(p.otpId) : null }
+        : { mode: p.mode, amount: r2(Number(p.amount)), ref: String(p.ref || '').trim().slice(0, 40), meta: p.edc || null },
+    )
     .filter((p) => p.amount > 0)
   if (!payments.length && totals.grandTotal > 0) fail(400, 'Add a payment') // a fully discounted (free) bill needs none
   if (payments.some((p) => !MODES.includes(p.mode) || !Number.isFinite(p.amount))) fail(400, 'Invalid payment')
+  const cards = payments.filter((p) => p.mode === 'membership')
+  if (cards.length > 1) fail(400, 'Only one membership card can pay a bill')
+  if (cards.some((p) => !p.ref)) fail(400, 'Enter the membership card number')
   const paid = r2(payments.reduce((s, p) => s + p.amount, 0))
   const cash = r2(payments.filter((p) => p.mode === 'cash').reduce((s, p) => s + p.amount, 0))
   const wallet = r2(payments.filter((p) => p.mode === 'wallet').reduce((s, p) => s + p.amount, 0))
   if (paid < totals.grandTotal) fail(400, `Payment is short by ₹${r2(totals.grandTotal - paid)}`)
   const change = r2(paid - totals.grandTotal)
-  if (change > cash) fail(400, 'Card/UPI/Wallet amount cannot be more than the bill amount')
+  if (change > cash) fail(400, 'Card/UPI/Wallet/Membership amount cannot be more than the bill amount')
 
   return { gender, calcLines, byId, totals, payments, wallet, change }
 }
 
-// Takes stock and wallet money and counts the visit. Returns the customer (or null).
-async function applyBill(tx, storeId, prep, customerId) {
+// Takes stock, wallet and membership card money and counts the visit.
+// `free`: card number -> amount the card may pay without a new OTP (an admin editing a bill already paid by that card).
+// Returns the customer (or null) and what was taken from membership cards.
+async function applyBill(tx, storeId, prep, customerId, free = {}) {
   let customer = null
   if (customerId) {
     customer = await tx.customer.findUnique({ where: { id: customerId } })
@@ -116,17 +117,27 @@ async function applyBill(tx, storeId, prep, customerId) {
     }
   }
 
+  const uses = []
+  for (const p of prep.payments) {
+    if (p.mode !== 'membership') continue
+    const use = await spendMembership(tx, { cardNo: p.ref, amount: p.amount, otpId: p.otpId, free: free[p.ref] || 0 })
+    p.ref = use.cardNo
+    p.meta = { membershipId: use.membershipId, balanceAfter: use.balanceAfter }
+    uses.push(use)
+  }
+
   if (customer) {
     await tx.customer.update({
       where: { id: customer.id },
       data: { visits: { increment: 1 }, ...(customer.gender ? {} : { gender: prep.gender }) },
     })
   }
-  return customer
+  return { customer, uses }
 }
 
-// Undoes what applyBill did for a saved bill: stock back, wallet money back, visit removed
-async function undoBill(tx, bill) {
+// Undoes what applyBill did for a saved bill: stock back, wallet and membership card money back, visit removed
+async function undoBill(tx, bill, by, note) {
+  await giveBackMembership(tx, bill, by, note)
   for (const l of bill.lines) {
     const qty = l.qty - l.returnedQty
     if (l.type !== 'PRODUCT' || qty <= 0) continue
@@ -201,12 +212,14 @@ export async function createBill(user, storeId, input) {
   const bill = await prisma.$transaction(async (tx) => {
     const store = await tx.store.findUnique({ where: { id: storeId } })
     if (!store || !store.active) fail(400, 'Store not found')
-    const customer = await applyBill(tx, storeId, prep, input.customerId)
+    const { customer, uses } = await applyBill(tx, storeId, prep, input.customerId)
     const n = await nextNumber(tx, storeId, 'BILL')
-    return tx.bill.create({
+    const created = await tx.bill.create({
       data: { billNo: docNo('', store.code, n), storeId, cashierId: user.id, ...billData(prep, customer) },
       include: BILL_INCLUDE,
     })
+    await recordMembershipSpend(tx, created.id, uses, user.name)
+    return created
   })
   return billDto(bill)
 }
@@ -233,18 +246,23 @@ export async function updateBill(user, billNo, input) {
     if (String(current.editedAt) !== String(original.editedAt)) {
       fail(409, 'This bill was changed by someone else. Open it again.')
     }
-    await undoBill(tx, current)
-    const customer = await applyBill(tx, current.storeId, prep, input.customerId)
+    // A card that already paid this bill may pay up to the same amount again without a new OTP
+    const free = {}
+    for (const p of current.payments) if (p.mode === 'membership') free[p.ref] = r2((free[p.ref] || 0) + num(p.amount))
+    await undoBill(tx, current, user.name, `Bill ${current.billNo} edited`)
+    const { customer, uses } = await applyBill(tx, current.storeId, prep, input.customerId, free)
     await tx.billLine.deleteMany({ where: { billId: current.id } })
     await tx.payment.deleteMany({ where: { billId: current.id } })
     const now = new Date()
     const after = { total: prep.totals.grandTotal, discount: prep.totals.discount, customer: customer?.name || 'Walk-in', gender: prep.gender, items: prep.totals.rows.map((r) => `${r.name} x${r.qty}`), payments: prep.payments.map((p) => `${p.mode} ${p.amount}`) }
     const entry = { at: now.toISOString(), by: user.name, action: 'edited', reason: String(input.reason || '').trim().slice(0, 200), before: snapshot(current), after }
-    return tx.bill.update({
+    const updated = await tx.bill.update({
       where: { id: current.id },
       data: { ...billData(prep, customer), editedAt: now, editedBy: user.name, history: [...(Array.isArray(current.history) ? current.history : []), entry] },
       include: BILL_INCLUDE,
     })
+    await recordMembershipSpend(tx, updated.id, uses, user.name)
+    return updated
   })
   return billDto(bill)
 }
@@ -255,7 +273,7 @@ export async function cancelBill(user, billNo, reason) {
   if (!why) fail(400, 'Enter the reason for cancelling')
   const bill = await prisma.$transaction(async (tx) => {
     const current = await changeableBill(tx, billNo)
-    await undoBill(tx, current)
+    await undoBill(tx, current, user.name, `Bill ${current.billNo} cancelled`)
     const now = new Date()
     const entry = { at: now.toISOString(), by: user.name, action: 'cancelled', reason: why, before: snapshot(current) }
     return tx.bill.update({
@@ -270,7 +288,7 @@ export async function cancelBill(user, billNo, reason) {
 // Return retail products from a bill and issue a credit note
 export async function createReturn(user, storeId, input) {
   const mode = input.mode
-  if (!MODES.includes(mode)) fail(400, 'Choose a refund mode')
+  if (!MODES.includes(mode) || mode === 'membership') fail(400, 'Choose a refund mode')
   const wanted = (Array.isArray(input.lines) ? input.lines : []).filter((l) => Number.isInteger(l.qty) && l.qty > 0)
   if (!wanted.length) fail(400, 'Select at least one item to return')
 

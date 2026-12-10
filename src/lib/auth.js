@@ -7,6 +7,9 @@ import { prisma } from './db'
 export const SESSION_COOKIE = 'stylo3_session'
 const SESSION_HOURS = 12
 
+// Database role -> 'admin' | 'manager' | 'employee'
+export const roleName = (r) => (r === 'ADMIN' ? 'admin' : r === 'MANAGER' ? 'manager' : 'employee')
+
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex')
 
 // Starts a session: a random token goes in an httpOnly cookie, only its hash is stored
@@ -45,7 +48,7 @@ export const getCurrentUser = cache(async () => {
     id: u.id,
     name: u.name,
     username: u.username,
-    role: u.role === 'ADMIN' ? 'admin' : 'employee',
+    role: roleName(u.role),
     storeId: u.storeId,
     storeName: u.store?.name || null,
   }

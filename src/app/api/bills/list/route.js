@@ -1,4 +1,4 @@
-import { fail, route } from '@/lib/api'
+import { fail, reportStoreId, route } from '@/lib/api'
 import { listBills } from '@/lib/server/bills'
 
 const date = (v) => {
@@ -6,14 +6,14 @@ const date = (v) => {
   return d && !Number.isNaN(d.getTime()) ? d : null
 }
 
-// Admin: bills in a period. ?from=ISO&to=ISO&storeId=&q=&status=all|active|edited|cancelled&detail=1
+// Admin and manager: bills in a period. ?from=ISO&to=ISO&storeId=&q=&status=all|active|edited|cancelled&detail=1
 export const GET = route(
-  async ({ request }) => {
+  async ({ request, user }) => {
     const q = new URL(request.url).searchParams
     const from = date(q.get('from'))
     const to = date(q.get('to'))
     if (!from || !to || from >= to) fail(400, 'Invalid date range')
-    return listBills({ from, to, storeId: q.get('storeId') || null, q: q.get('q'), status: q.get('status'), detail: q.get('detail') === '1' })
+    return listBills({ from, to, storeId: reportStoreId(user, q.get('storeId')), q: q.get('q'), status: q.get('status'), detail: q.get('detail') === '1' })
   },
-  { admin: true },
+  { reports: true },
 )

@@ -9,10 +9,10 @@ const waNumber = (raw) => {
   return null
 }
 
-// Picture of the bill shown on screen (the ReceiptPaper with id="receipt")
-async function billPhoto() {
-  const node = document.getElementById('receipt')
-  if (!node) throw new Error('Bill not found on screen')
+// Picture of an element on screen: the bill (ReceiptPaper, id="receipt") or a membership card (id="membership-card")
+export async function screenPhoto(nodeId) {
+  const node = document.getElementById(nodeId)
+  if (!node) throw new Error('Nothing to send was found on screen')
   const { toBlob } = await import('html-to-image')
   // On screen the bill sits in a scroll box: take the whole bill, without scrollbars
   const blob = await toBlob(node, {
@@ -22,11 +22,11 @@ async function billPhoto() {
     height: node.scrollHeight,
     style: { margin: '0', boxShadow: 'none', border: 'none', borderRadius: '0', maxHeight: 'none', height: `${node.scrollHeight}px`, overflow: 'visible' },
   })
-  if (!blob) throw new Error('Could not make the bill photo')
+  if (!blob) throw new Error('Could not make the photo')
   return blob
 }
 
-function download(blob, name) {
+export function download(blob, name) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -35,18 +35,23 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-// Sends a photo of the bill on WhatsApp.
+// Sends a photo of the bill on WhatsApp
+export default function WhatsAppSend({ bill }) {
+  if (bill.cancelled) return null
+  return <WhatsAppPhoto nodeId="receipt" fileName={`${bill.billNo}.png`} phone={bill.customer?.phone} what="bill" />
+}
+
+// Sends a photo of something on screen on WhatsApp.
 // Computer: the photo is copied and the customer's chat opens in the WhatsApp app; the cashier presses Ctrl + V and Send.
 // Phone: the share screen opens with the photo; the cashier picks WhatsApp and the customer.
-export default function WhatsAppSend({ bill }) {
-  const [phone, setPhone] = useState(bill.customer?.phone || '')
+export function WhatsAppPhoto({ nodeId, fileName, phone: initialPhone, what = 'bill' }) {
+  const [phone, setPhone] = useState(initialPhone || '')
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  if (bill.cancelled) return null
+  const billPhoto = () => screenPhoto(nodeId)
 
   const isPhone = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
-  const fileName = `${bill.billNo}.png`
 
   const send = async () => {
     setError('')
@@ -61,21 +66,21 @@ export default function WhatsAppSend({ bill }) {
           await navigator.share({ files: [file] })
         } else {
           download(file, fileName)
-          setNote('Bill photo saved. Attach it in WhatsApp.')
+          setNote(`Photo of the ${what} saved. Attach it in WhatsApp.`)
         }
         return
       }
       // The photo is made while copying, so the copy still counts as part of the click
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': billPhoto() })])
-        setNote('Bill photo copied. In WhatsApp press Ctrl + V, then Send.')
+        setNote(`Photo of the ${what} copied. In WhatsApp press Ctrl + V, then Send.`)
       } catch {
         download(await billPhoto(), fileName)
-        setNote('Bill photo saved to Downloads. In WhatsApp attach it, then Send.')
+        setNote(`Photo of the ${what} saved to Downloads. In WhatsApp attach it, then Send.`)
       }
       window.location.href = `whatsapp://send?phone=${to}`
     } catch (e) {
-      if (e?.name !== 'AbortError') setError(e.message || 'Could not send the bill photo')
+      if (e?.name !== 'AbortError') setError(e.message || `Could not send the ${what} photo`)
     } finally {
       setBusy(false)
     }
@@ -100,8 +105,8 @@ export default function WhatsAppSend({ bill }) {
             onKeyDown={(e) => e.key === 'Enter' && send()}
           />
         )}
-        <button type="button" className="btn wa lg" onClick={send} disabled={busy} title="Send a photo of this bill on WhatsApp">
-          {busy ? <Loader2 size={18} className="spin" /> : <MessageCircle size={18} />} Send bill on WhatsApp
+        <button type="button" className="btn wa lg" onClick={send} disabled={busy} title={`Send a photo of this ${what} on WhatsApp`}>
+          {busy ? <Loader2 size={18} className="spin" /> : <MessageCircle size={18} />} Send {what} on WhatsApp
         </button>
       </div>
       {error && <div className="field-error">{error}</div>}

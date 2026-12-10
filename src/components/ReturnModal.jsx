@@ -181,7 +181,7 @@ export default function ReturnModal({ storeId, store, onDone, onClose }) {
 
             <div className="row">
               <select value={mode} onChange={(e) => setMode(e.target.value)}>
-                {PAYMENT_MODES.map((m) => (
+                {PAYMENT_MODES.filter((m) => m.id !== 'membership').map((m) => (
                   <option key={m.id} value={m.id} disabled={m.id === 'wallet' && !bill.customer}>
                     Refund via {m.name}
                     {m.id === 'wallet' ? ' (store credit)' : ''}

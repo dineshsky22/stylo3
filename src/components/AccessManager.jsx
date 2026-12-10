@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { KeyRound, LogOut, Pencil, Plus, RefreshCw, Save, Search, ShieldCheck, Trash2, UserCheck, Users, X } from 'lucide-react'
+import { Eye, KeyRound, LogOut, Pencil, Plus, RefreshCw, Save, Search, ShieldCheck, Trash2, UserCheck, Users, X } from 'lucide-react'
 import { api } from '@/lib/client-api'
 
 const REFRESH_MS = 15000
+
+const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', employee: 'Staff' }
 
 const when = (d) =>
   d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never'
@@ -51,14 +53,15 @@ function LoginForm({ value, stores, me, onCancel, onSaved }) {
             <div className="field-label">Access</div>
             <select className="text-input" value={form.role} disabled={self} onChange={(e) => set({ role: e.target.value })}>
               <option value="employee">Staff - billing only</option>
+              <option value="manager">Manager - billing, view bills &amp; download reports</option>
               <option value="admin">Admin - full control</option>
             </select>
           </label>
           <label>
             <div className="field-label">Store {form.role === 'employee' ? '*' : ''}</div>
-            {form.role === 'employee' ? (
+            {form.role !== 'admin' ? (
               <select className="text-input" value={form.storeId || ''} onChange={(e) => set({ storeId: e.target.value })}>
-                <option value="">Choose store</option>
+                <option value="">{form.role === 'manager' ? 'All stores' : 'Choose store'}</option>
                 {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             ) : (
@@ -74,6 +77,9 @@ function LoginForm({ value, stores, me, onCancel, onSaved }) {
             <input className="text-input" type="password" autoComplete="new-password" value={form.confirm} disabled={!form.password} onChange={(e) => set({ confirm: e.target.value })} />
           </label>
         </div>
+        {form.role === 'manager' && (
+          <div className="hint">A manager can bill, sell membership cards, see every bill and the reports, and download Excel. A manager cannot edit or cancel bills, or change items, prices, settings or logins.</div>
+        )}
         <label className={'toggle-row' + (self ? ' disabled' : '')}>
           <div>
             <div className="toggle-label">Can sign in</div>
@@ -131,6 +137,7 @@ export default function AccessManager({ me, stores }) {
     const q = query.trim().toLowerCase()
     return (users || []).filter((u) => {
       if (filter === 'admin' && u.role !== 'admin') return false
+      if (filter === 'manager' && u.role !== 'manager') return false
       if (filter === 'employee' && u.role !== 'employee') return false
       if (filter === 'disabled' && u.active) return false
       return !q || u.name.toLowerCase().includes(q) || u.username.includes(q)
@@ -142,6 +149,7 @@ export default function AccessManager({ me, stores }) {
     return {
       all: list.length,
       admin: list.filter((u) => u.role === 'admin').length,
+      manager: list.filter((u) => u.role === 'manager').length,
       employee: list.filter((u) => u.role === 'employee').length,
       disabled: list.filter((u) => !u.active).length,
       online: list.filter((u) => u.active && u.signedIn > 0).length,
@@ -177,7 +185,7 @@ export default function AccessManager({ me, stores }) {
       <div className="access-head">
         <div>
           <h1>Users &amp; access</h1>
-          <div className="hint">Who can sign in to the software. Admins have full control; staff can only bill at their store.</div>
+          <div className="hint">Who can sign in to the software. Admins have full control; managers can also see bills and reports; staff can only bill at their store.</div>
         </div>
         <button className="btn primary lg" onClick={openNew}><Plus size={17} /> New login</button>
       </div>
@@ -185,13 +193,14 @@ export default function AccessManager({ me, stores }) {
       <div className="access-stats">
         <div className="access-stat"><Users size={18} /><div><b>{counts.all}</b><span>Logins</span></div></div>
         <div className="access-stat"><ShieldCheck size={18} /><div><b>{counts.admin}</b><span>Admins</span></div></div>
+        <div className="access-stat"><Eye size={18} /><div><b>{counts.manager}</b><span>Managers</span></div></div>
         <div className="access-stat"><KeyRound size={18} /><div><b>{counts.employee}</b><span>Staff</span></div></div>
         <div className="access-stat"><UserCheck size={18} /><div><b>{counts.online}</b><span>Signed in now</span></div></div>
       </div>
 
       <div className="access-bar">
         <div className="segmented">
-          {[['all', 'All'], ['admin', 'Admins'], ['employee', 'Staff'], ['disabled', 'Disabled']].map(([id, label]) => (
+          {[['all', 'All'], ['admin', 'Admins'], ['manager', 'Managers'], ['employee', 'Staff'], ['disabled', 'Disabled']].map(([id, label]) => (
             <button key={id} className={filter === id ? 'active' : ''} onClick={() => setFilter(id)}>
               {label} <span className="seg-count">{counts[id]}</span>
             </button>
@@ -242,8 +251,8 @@ export default function AccessManager({ me, stores }) {
                       </div>
                     </div>
                   </td>
-                  <td><span className={'role-tag ' + u.role}>{u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
-                  <td>{u.role === 'admin' ? 'All stores' : u.storeName || 'No store'}</td>
+                  <td><span className={'role-tag ' + u.role}>{ROLE_LABEL[u.role]}</span></td>
+                  <td>{u.role === 'admin' || (u.role === 'manager' && !u.storeId) ? 'All stores' : u.storeName || 'No store'}</td>
                   <td>
                     {!u.active ? (
                       <span className="access-status off">Disabled</span>

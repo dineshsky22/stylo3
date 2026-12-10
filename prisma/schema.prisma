@@ -12,6 +12,7 @@ datasource db {
 
 enum Role {
   ADMIN
+  MANAGER // billing, plus viewing bills and reports; cannot edit or cancel bills
   EMPLOYEE
 }
 
@@ -40,7 +41,11 @@ model BusinessSettings {
   gstin         String   @default("")
   phone         String   @default("")
   receiptFooter String   @default("Thank you! Visit again.")
-  updatedAt     DateTime @updatedAt
+  // Membership card plan: the customer pays membershipPrice and can spend up to membershipValue
+  membershipPrice  Decimal  @default(5000) @db.Decimal(12, 2)
+  membershipValue  Decimal  @default(6500) @db.Decimal(12, 2)
+  membershipMonths Int      @default(0) // how long a card can be used; 0 = no end date
+  updatedAt        DateTime @updatedAt
 }
 
 model Store {
@@ -59,6 +64,7 @@ model Store {
   heldBills   HeldBill[]
   counters    Counter[]
   staff       Staff[]
+  memberships Membership[]
 }
 
 model User {
@@ -78,6 +84,7 @@ model User {
   creditNotes CreditNote[]
   heldBills   HeldBill[]
   drawerLogs  DrawerLog[]
+  memberships Membership[]
 }
 
 model Session {
@@ -98,6 +105,9 @@ model Staff {
   storeId String?
   store   Store?  @relation(fields: [storeId], references: [id])
   active  Boolean @default(true)
+  // Deleted by the admin. Kept only so old bills still show the name; hidden everywhere else.
+  removedAt DateTime?
+  createdAt DateTime  @default(now())
 
   billLines BillLine[]
 }
@@ -150,12 +160,13 @@ model Customer {
 
   bills       Bill[]
   creditNotes CreditNote[]
+  memberships Membership[]
 }
 
 // Running document numbers per store (bills, credit notes)
 model Counter {
   storeId String
-  kind    String // 'BILL' | 'CN'
+  kind    String // 'BILL' | 'CN' | 'MEM'
   value   Int    @default(0)
   store   Store  @relation(fields: [storeId], references: [id])
 
@@ -198,9 +209,10 @@ model Bill {
   editedBy     String    @default("")
   history      Json      @default("[]") // [{ at, by, action, reason, before, after }]
 
-  lines       BillLine[]
-  payments    Payment[]
-  creditNotes CreditNote[]
+  lines           BillLine[]
+  payments        Payment[]
+  creditNotes     CreditNote[]
+  membershipTxns  MembershipTxn[]
 
   @@index([storeId, createdAt])
   @@index([createdAt])
@@ -236,7 +248,7 @@ model Payment {
   id     String  @id @default(cuid())
   billId String
   bill   Bill    @relation(fields: [billId], references: [id], onDelete: Cascade)
-  mode   String // cash | card | upi | wallet
+  mode   String // cash | card | upi | wallet | membership (ref = card number)
   amount Decimal @db.Decimal(12, 2)
   ref    String  @default("")
   meta   Json?
@@ -282,4 +294,67 @@ model DrawerLog {
   storeId   String
   note      String   @default("")
   createdAt DateTime @default(now())
+}
+
+// Prepaid membership card. The customer pays `price` once and can spend up to `value` on bills.
+// The QR code on the card opens /m/<cardNo>. Paying with the card needs an OTP sent to the customer's mobile.
+model Membership {
+  id           String    @id @default(cuid())
+  cardNo       String    @unique // e.g. MTVM-00001
+  customerId   String
+  customer     Customer  @relation(fields: [customerId], references: [id])
+  storeId      String // where it was sold
+  store        Store     @relation(fields: [storeId], references: [id])
+  soldById     String
+  soldBy       User      @relation(fields: [soldById], references: [id])
+  price        Decimal   @db.Decimal(12, 2) // money received for the card
+  value        Decimal   @db.Decimal(12, 2) // amount that can be spent with it
+  used         Decimal   @default(0) @db.Decimal(12, 2)
+  validUntil   DateTime?
+  payments     Json // [{ mode, amount, ref }] how the card was paid for
+  change       Decimal   @default(0) @db.Decimal(12, 2)
+  createdAt    DateTime  @default(now())
+  cancelledAt  DateTime?
+  cancelledBy  String    @default("")
+  cancelReason String    @default("")
+
+  txns MembershipTxn[]
+  otps MembershipOtp[]
+
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+// Every change to a card's balance: spent on a bill, or given back when a bill is cancelled or edited
+model MembershipTxn {
+  id           String     @id @default(cuid())
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  billId       String?
+  bill         Bill?      @relation(fields: [billId], references: [id])
+  kind         String // 'spent' | 'returned'
+  amount       Decimal    @db.Decimal(12, 2)
+  balanceAfter Decimal    @db.Decimal(12, 2)
+  by           String     @default("") // name of the person, as it was then
+  note         String     @default("")
+  createdAt    DateTime   @default(now())
+
+  @@index([membershipId, createdAt])
+  @@index([billId])
+}
+
+// One-time password sent to the card holder before the card pays a bill. Only a hash of the code is stored.
+model MembershipOtp {
+  id           String     @id @default(cuid())
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  codeHash     String
+  amount       Decimal    @db.Decimal(12, 2) // the most the card may pay with this OTP
+  attempts     Int        @default(0)
+  expiresAt    DateTime
+  verifiedAt   DateTime?
+  usedAt       DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([membershipId, createdAt])
 }

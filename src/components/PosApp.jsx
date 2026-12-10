@@ -12,14 +12,15 @@ import ReturnModal from '@/components/ReturnModal'
 import DevicesModal from '@/components/DevicesModal'
 import ItemsManager from '@/components/ItemsManager'
 import SettingsModal from '@/components/SettingsModal'
-import PasswordModal from '@/components/PasswordModal'
 import Reports from '@/components/Reports'
+import MembershipModal from '@/components/MembershipModal'
 import useDevices, { beep } from '@/hooks/useDevices'
 import useBarcodeScanner from '@/hooks/useBarcodeScanner'
 import usePersistentState from '@/hooks/usePersistentState'
 import { GENDERS, NO_DISCOUNT } from '@/lib/constants'
 import { calcBill, inr } from '@/lib/billing'
 import { api } from '@/lib/client-api'
+import { cardFromScan } from '@/lib/membership'
 
 // Browser-only settings (devices, last store) are read after the page has loaded
 const noop = () => () => {}
@@ -51,6 +52,7 @@ const readDraft = (userId) => {
 
 function Pos({ user, stores: initialStores, staff: initialStaff, business: initialBusiness }) {
   const admin = user.role === 'admin'
+  const canReports = admin || user.role === 'manager'
   const [setup, setSetup] = useState({ stores: initialStores, staff: initialStaff, business: initialBusiness })
   const { stores, staff, business } = setup
   const [savedStore, setStore] = usePersistentState('storeId', stores[0]?.id)
@@ -74,13 +76,14 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
   // Admin correcting a saved bill: { billNo, date, total, stockBack, walletBack, customerId }
   const [editing, setEditing] = useState(draftOk ? draft.editing || null : null)
   const [showSettings, setShowSettings] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const [showPay, setShowPay] = useState(false)
   const [completed, setCompleted] = useState(null)
   const [showHeld, setShowHeld] = useState(false)
   const [showReturn, setShowReturn] = useState(false)
   const [showItems, setShowItems] = useState(false)
   const [showDevices, setShowDevices] = useState(false)
+  // Membership window: { cardNo, key } (key re-opens it when another card is scanned)
+  const [membership, setMembership] = useState(null)
   const [error, setError] = useState('')
   const [lastScan, setLastScan] = useState(null)
   const [toast, setToast] = useState(null)
@@ -230,7 +233,14 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
       if (devices.settings.scanner.beep) beep(!!item)
       return
     }
-    if (view !== 'billing' || showPay || completed || showReturn || showHeld || showItems) return
+    // The QR code on a membership card opens the card
+    const cardNo = !item && cardFromScan(code)
+    if (cardNo && !showPay) {
+      if (devices.settings.scanner.beep) beep(true)
+      setMembership({ cardNo, key: Date.now() })
+      return
+    }
+    if (view !== 'billing' || showPay || completed || showReturn || showHeld || showItems || membership) return
     const err = item ? addItem(item) : `No item found for barcode ${code}`
     if (devices.settings.scanner.beep) beep(!err)
     showToast(err ? 'error' : 'success', err || `Added ${item.name}`)
@@ -264,7 +274,7 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         document.getElementById('catalog-search')?.focus()
       } else if (e.key === 'F9') {
         e.preventDefault()
-        if (view === 'billing' && !showPay && !completed) startPayment()
+        if (view === 'billing' && !showPay && !completed && !membership) startPayment()
       } else if (e.key === 'Escape') {
         // The payment dialog handles Escape itself
         setShowHeld(false)
@@ -343,6 +353,13 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     loadHeld()
   }
 
+  // Membership card money already on the bill being edited can be used again without a new OTP
+  const membershipFree = useMemo(() => {
+    const free = {}
+    for (const p of editing?.membershipBack || []) free[p.cardNo] = (free[p.cardNo] || 0) + p.amount
+    return free
+  }, [editing])
+
   // Admin: open a saved bill in the billing screen to correct it
   const startEdit = async (bill) => {
     if (editing && !window.confirm(`Discard the changes to bill ${editing.billNo}?`)) return
@@ -378,7 +395,8 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
     )
     // The saved discount comes back as a rupee amount
     setDiscount(bill.totals.discount > 0 ? { type: 'flat', value: bill.totals.discount } : NO_DISCOUNT)
-    setEditing({ billNo: bill.billNo, date: bill.date, total: bill.totals.grandTotal, stockBack, walletBack, customerId: c?.id || null })
+    const membershipBack = bill.payments.filter((p) => p.mode === 'membership').map((p) => ({ cardNo: p.ref, amount: p.amount }))
+    setEditing({ billNo: bill.billNo, date: bill.date, total: bill.totals.grandTotal, stockBack, walletBack, membershipBack, customerId: c?.id || null })
     setError('')
     setView('billing')
   }
@@ -413,18 +431,18 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         heldCount={held.length}
         onShowHeld={() => setShowHeld(true)}
         onShowReturn={() => setShowReturn(true)}
+        onShowMembership={() => setMembership({ cardNo: null, key: Date.now() })}
         onShowDevices={admin ? () => setShowDevices(true) : null}
         onShowItems={admin ? () => setShowItems(true) : null}
         onShowSettings={admin ? () => setShowSettings(true) : null}
-        onChangePassword={() => setShowPassword(true)}
         printerState={
           devices.settings.printer.mode === 'browser' ? 'system' : devices.directReady ? 'connected' : 'disconnected'
         }
       />
 
-      {view === 'reports' && admin ? (
+      {view === 'reports' && canReports ? (
         <main className="reports-page">
-          <Reports stores={stores} business={business} devices={devices} onEditBill={startEdit} />
+          <Reports stores={stores} business={business} devices={devices} canChange={admin} lockedStore={admin ? null : user.storeId} onEditBill={startEdit} />
         </main>
       ) : (
         <main className="layout">
@@ -544,6 +562,8 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
           amount={totals.grandTotal}
           customer={payCustomer}
           cardSettings={devices.settings.card}
+          membershipFree={membershipFree}
+          membershipOtp={!!business.membership?.otp}
           onClose={() => setShowPay(false)}
           onComplete={completeBill}
         />
@@ -569,6 +589,20 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
         <ReturnModal storeId={storeId} store={storeName} onDone={loadCatalog} onClose={() => setShowReturn(false)} />
       )}
 
+      {membership && (
+        <MembershipModal
+          key={membership.key}
+          storeId={storeId}
+          business={business}
+          admin={admin}
+          canChangePlan={canReports}
+          customer={customer}
+          cardSettings={devices.settings.card}
+          initialCardNo={membership.cardNo}
+          onClose={() => setMembership(null)}
+        />
+      )}
+
       {showItems && <ItemsManager stores={stores} onChanged={loadCatalog} onClose={() => setShowItems(false)} />}
 
       {showSettings && (
@@ -583,8 +617,6 @@ function Pos({ user, stores: initialStores, staff: initialStaff, business: initi
           }}
         />
       )}
-
-      {showPassword && <PasswordModal onClose={() => setShowPassword(false)} />}
 
       {showDevices && <DevicesModal devices={devices} lastScan={lastScan} onClose={() => setShowDevices(false)} />}
 

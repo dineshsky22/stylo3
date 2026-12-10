@@ -18,6 +18,9 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 async function main() {
   const result = await prisma.$transaction(async (tx) => {
     const r = {}
+    r.membershipTxns = (await tx.membershipTxn.deleteMany()).count
+    r.membershipOtps = (await tx.membershipOtp.deleteMany()).count
+    r.memberships = (await tx.membership.deleteMany()).count
     r.payments = (await tx.payment.deleteMany()).count
     r.billLines = (await tx.billLine.deleteMany()).count
     r.creditNotes = (await tx.creditNote.deleteMany()).count

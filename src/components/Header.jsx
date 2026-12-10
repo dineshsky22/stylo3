@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardList, MapPin, PauseCircle, Printer, ReceiptText, RotateCcw } from 'lucide-react'
+import { BarChart3, ClipboardList, IdCard, MapPin, PauseCircle, Printer, ReceiptText, RotateCcw } from 'lucide-react'
 import ProfileMenu from '@/components/ProfileMenu'
 
 const PRINTER_TITLE = {
@@ -19,13 +19,13 @@ export default function Header({
   heldCount,
   onShowHeld,
   onShowReturn,
+  onShowMembership,
   onShowDevices,
   onShowItems,
   onShowSettings,
-  onChangePassword,
   printerState,
 }) {
-  const admin = user.role === 'admin'
+  const canReports = user.role === 'admin' || user.role === 'manager'
   const billing = view === 'billing'
 
   return (
@@ -36,7 +36,7 @@ export default function Header({
           <span className="brand-tag">UNISEX SALON</span>
         </div>
         <span className="brand-divider" />
-        {admin ? (
+        {canReports ? (
           <nav className="view-tabs">
             <button className={billing ? 'active' : ''} onClick={() => onViewChange('billing')}>
               <ReceiptText size={15} /> Billing
@@ -62,6 +62,9 @@ export default function Header({
             <span className={'dot ' + printerState} />
           </button>
         )}
+        <button className="top-btn" onClick={onShowMembership} title="Sell or check membership cards">
+          <IdCard size={16} /> Membership
+        </button>
         {billing && (
           <>
             <button className="top-btn" onClick={onShowReturn}>
@@ -88,7 +91,7 @@ export default function Header({
 
         <div className="divider" />
 
-        <ProfileMenu user={user} onChangePassword={onChangePassword} onLogout={onLogout} onShowSettings={onShowSettings} />
+        <ProfileMenu user={user} onLogout={onLogout} onShowSettings={onShowSettings} />
       </div>
     </header>
   )

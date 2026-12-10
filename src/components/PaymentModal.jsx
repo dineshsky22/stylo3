@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Banknote, CreditCard, Plus, Smartphone, Wallet, X } from 'lucide-react'
+import { Banknote, CreditCard, IdCard, Plus, Smartphone, Wallet, X } from 'lucide-react'
 import { PAYMENT_MODES } from '@/lib/constants'
 import { inr } from '@/lib/billing'
 import { paytmReady } from '@/devices/paytmEdc'
 import PaytmEdcPay from './PaytmEdcPay'
+import MembershipPay, { membershipReady } from './MembershipPay'
 
-const MODE_ICON = { cash: Banknote, card: CreditCard, upi: Smartphone, wallet: Wallet }
+const MODE_ICON = { cash: Banknote, card: CreditCard, upi: Smartphone, wallet: Wallet, membership: IdCard }
 
 // Common notes a customer hands over for the given amount
 const cashSuggestions = (amount) => {
@@ -14,7 +15,11 @@ const cashSuggestions = (amount) => {
   return [...s].filter((v) => v >= amount).sort((a, b) => a - b).slice(0, 4)
 }
 
-export default function PaymentModal({ amount, customer, cardSettings = {}, onClose, onComplete }) {
+// membershipFree: card number -> amount it may pay without a new OTP (admin editing a bill that card already paid)
+// modes: payment mode ids to offer (a membership card itself is paid by cash, card or UPI only)
+// membershipOtp: paying with a membership card needs an OTP (on when an SMS provider is set)
+export default function PaymentModal({ amount, customer, cardSettings = {}, membershipFree = {}, membershipOtp = true, modes, title = 'Collect payment', onClose, onComplete }) {
+  const modeList = modes ? PAYMENT_MODES.filter((m) => modes.includes(m.id)) : PAYMENT_MODES
   const [payments, setPayments] = useState([{ mode: 'cash', amount }])
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -40,7 +45,9 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
   const edcPending = payments.some((p) => viaEdc(p) && Number(p.amount) > 0 && !edcApproved(p) && !hasCode(p))
   const cardRefMissing =
     !usePaytm && cardSettings.requireRef && payments.some((p) => p.mode === 'card' && Number(p.amount) > 0 && !hasCode(p))
-  const canComplete = balance <= 0 && walletOk && !overpaidNonCash && !cardRefMissing && !edcPending
+  // Membership rows need the card and a checked OTP
+  const membershipPending = payments.some((p) => p.mode === 'membership' && !membershipReady(p, membershipFree, membershipOtp))
+  const canComplete = balance <= 0 && walletOk && !overpaidNonCash && !cardRefMissing && !edcPending && !membershipPending
   const needsRef = (mode) => (mode === 'card' && cardSettings.requireRef) || (mode === 'upi' && cardSettings.upiRef)
   const [orderId] = useState(() => `S3${Date.now()}`)
 
@@ -62,7 +69,7 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
 
   const addSplit = () => {
     const used = payments.map((p) => p.mode)
-    const next = PAYMENT_MODES.find((m) => !used.includes(m.id) && !(m.id === 'wallet' && walletDisabled))
+    const next = modeList.find((m) => !used.includes(m.id) && !(m.id === 'wallet' && walletDisabled))
     if (next) setPayments([...payments, { mode: next.id, amount: Math.max(balance, 0) }])
   }
 
@@ -75,6 +82,7 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
         .filter((p) => Number(p.amount) > 0)
         .map((p) => {
           const out = { mode: p.mode, amount: Number(p.amount) }
+          if (p.mode === 'membership') return { ...out, ref: p.card?.cardNo || '', otpId: p.otpId || null }
           if (viaEdc(p) && edcApproved(p)) {
             const { approvalCode, rrn, cardLast4, payMode, requestId } = p.edc
             return { ...out, ref: approvalCode, edc: { provider: 'Paytm', approvalCode, rrn, cardLast4, payMode, requestId } }
@@ -91,7 +99,7 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
     <div className="overlay" onClick={close}>
       <div className="modal pay-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>Collect payment</h2>
+          <h2>{title}</h2>
           <button className="icon-btn" onClick={close}><X size={18} /></button>
         </div>
 
@@ -101,8 +109,8 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
           {customer && <div className="pay-cust">{customer.name} · {customer.phone}</div>}
         </div>
 
-        <div className="mode-tiles">
-          {PAYMENT_MODES.map((m) => {
+        <div className="mode-tiles" style={{ gridTemplateColumns: `repeat(${modeList.length}, 1fr)` }}>
+          {modeList.map((m) => {
             const Icon = MODE_ICON[m.id]
             const disabled = locked || (m.id === 'wallet' && walletDisabled)
             return (
@@ -140,9 +148,9 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
               <div key={i} className="pay-line">
                 <div className="pay-row">
                   <Icon size={18} className="muted" />
-                  <select value={p.mode} disabled={locked && viaEdc(p)} onChange={(e) => setRow(i, { mode: e.target.value })}>
-                    {PAYMENT_MODES.map((m) => (
-                      <option key={m.id} value={m.id} disabled={m.id === 'wallet' && walletDisabled}>{m.name}</option>
+                  <select value={p.mode} disabled={(locked && viaEdc(p)) || (p.mode === 'membership' && p.verified)} onChange={(e) => setRow(i, { mode: e.target.value })}>
+                    {modeList.map((m) => (
+                      <option key={m.id} value={m.id} disabled={(m.id === 'wallet' && walletDisabled) || (m.id === 'membership' && p.mode !== 'membership' && payments.some((x) => x.mode === 'membership'))}>{m.name}</option>
                     ))}
                   </select>
                   <div className="amount-input">
@@ -151,7 +159,7 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
                       type="number"
                       min="0"
                       value={p.amount}
-                      disabled={viaEdc(p) && !!p.edc && !['FAILED', 'EXPIRED', 'CANCELLED'].includes(p.edc.status)}
+                      disabled={(viaEdc(p) && !!p.edc && !['FAILED', 'EXPIRED', 'CANCELLED'].includes(p.edc.status)) || (p.mode === 'membership' && p.verified)}
                       onChange={(e) => setRow(i, { amount: e.target.value })}
                       onFocus={(e) => e.target.select()}
                       onKeyDown={(e) => e.key === 'Enter' && complete()}
@@ -170,6 +178,9 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
                     onEnter={complete}
                   />
                 )}
+                {p.mode === 'membership' && (
+                  <MembershipPay payment={p} customer={customer} free={membershipFree} otp={membershipOtp} onChange={(patch) => setRow(i, patch)} onEnter={complete} />
+                )}
                 {!viaEdc(p) && needsRef(p.mode) && (
                   <input
                     className="ref-input"
@@ -184,7 +195,7 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
               </div>
             )
           })}
-          {payments.length < PAYMENT_MODES.length && (
+          {payments.length < modeList.length && (
             <button className="btn ghost sm" onClick={addSplit}><Plus size={14} /> Split payment</button>
           )}
         </div>
@@ -194,9 +205,10 @@ export default function PaymentModal({ amount, customer, cardSettings = {}, onCl
           {change > 0 && <div className="status ok"><span>Return change</span><b>{inr(change)}</b></div>}
           {balance === 0 && <div className="status ok"><span>Fully paid</span><b>{inr(paid)}</b></div>}
           {!walletOk && <div className="field-error">Wallet amount exceeds available balance of {inr(customer?.wallet || 0)}</div>}
-          {overpaidNonCash && <div className="field-error">Card/UPI/Wallet amount cannot exceed the bill amount</div>}
+          {overpaidNonCash && <div className="field-error">Card/UPI/Wallet/Membership amount cannot exceed the bill amount</div>}
           {cardRefMissing && <div className="field-error">Enter the approval code from the card machine slip</div>}
           {edcPending && !edcRunning && <div className="field-error">Send the card/UPI amount to the Paytm machine and wait for approval</div>}
+          {membershipPending && <div className="field-error">{membershipOtp ? 'Membership card: choose the card and verify the OTP the customer receives' : 'Membership card: choose a card with enough balance'}</div>}
         </div>
 
         {saveError && <div className="error">{saveError}</div>}

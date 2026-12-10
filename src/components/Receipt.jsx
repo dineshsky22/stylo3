@@ -122,6 +122,11 @@ export function ReceiptPaper({ bill, paper = 80 }) {
             <span>{num(p.amount)}</span>
           </div>
         ))}
+        {bill.payments
+          .filter((p) => p.mode === 'membership' && p.card)
+          .map((p, i) => (
+            <div key={`m${i}`} className="r-row"><span>Card {p.ref} balance</span><span>{num(p.card.balanceAfter)}</span></div>
+          ))}
         {bill.change > 0 && <div className="r-row"><span>Change returned</span><span>{num(bill.change)}</span></div>}
       </div>
 

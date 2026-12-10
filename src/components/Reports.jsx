@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  IdCard,
   IndianRupee,
   Info,
   Package,
@@ -131,14 +132,15 @@ function HBars({ rows, total, onTip, renderName, extra, compact }) {
   )
 }
 
-export default function Reports({ stores, business, devices, onEditBill }) {
+// canChange: admin (edit and cancel bills). lockedStore: a manager who only sees one store.
+export default function Reports({ stores, business, devices, canChange = true, lockedStore = null, onEditBill }) {
   const [period, setPeriod] = useState('day')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [custom, setCustom] = useState(() => {
     const to = startOfDay(new Date())
     return { from: new Date(to.getFullYear(), to.getMonth(), 1), to }
   })
-  const [store, setStore] = useState('all')
+  const [store, setStore] = useState(lockedStore || 'all')
   const [today] = useState(() => startOfDay(new Date()))
   const [tip, setTip] = useState(null)
   const [result, setResult] = useState({ key: null, data: null, error: '' })
@@ -268,12 +270,12 @@ export default function Reports({ stores, business, devices, onEditBill }) {
           </div>
         )}
 
-        <select className="text-input store-filter" value={store} onChange={(e) => setStore(e.target.value)}>
-          <option value="all">All stores</option>
+        <select className="text-input store-filter" value={store} disabled={!!lockedStore} onChange={(e) => setStore(e.target.value)}>
+          {!lockedStore && <option value="all">All stores</option>}
           {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
 
-        <button className="btn soft sm view-bills" onClick={() => setShowBills(true)} title="See every bill in this period; open one to print, edit or cancel it">
+        <button className="btn soft sm view-bills" onClick={() => setShowBills(true)} title={canChange ? 'See every bill in this period; open one to print, edit or cancel it' : 'See every bill in this period'}>
           <ReceiptText size={14} /> View Bills
           {!loading && <span className="count-badge">{data.bills + (data.cancelled?.count || 0)}</span>}
         </button>
@@ -399,6 +401,22 @@ export default function Reports({ stores, business, devices, onEditBill }) {
         </section>
       </div>
 
+      {data.memberships && (
+        <section className="report-card">
+          <div className="card-title">
+            <h3><IdCard size={16} /> Membership cards</h3>
+            <span className="hint">Card money is received when the card is sold; bills paid by card show as &quot;Membership&quot; in payment modes</span>
+          </div>
+          <div className="mreport">
+            <div><span className="hint">Cards sold</span><b>{data.memberships.sold}</b></div>
+            <div><span className="hint">Money received for cards</span><b>{inr(data.memberships.received)}</b></div>
+            <div><span className="hint">Card value given</span><b>{inr(data.memberships.cardValue)}</b></div>
+            <div><span className="hint">Used on bills (this period)</span><b>{inr(data.payments.find((p) => p.mode === 'membership')?.amount || 0)}</b></div>
+            <div><span className="hint">Balance left on all active cards</span><b>{inr(data.memberships.balanceLeft)}</b><span className="hint">{data.memberships.activeCards} cards</span></div>
+          </div>
+        </section>
+      )}
+
       <section className="report-card">
         <div className="card-title">
           <h3><Package size={16} /> Retail product sales</h3>
@@ -441,7 +459,7 @@ export default function Reports({ stores, business, devices, onEditBill }) {
             <div className="modal-head">
               <div>
                 <h2>Bills</h2>
-                <div className="hint">{range.label} · {storeName} · click a bill to view, print, edit or cancel it</div>
+                <div className="hint">{range.label} · {storeName} · {canChange ? 'click a bill to view, print, edit or cancel it' : 'click a bill to view or print it'}</div>
               </div>
               <button className="icon-btn" onClick={() => setShowBills(false)}><X size={18} /></button>
             </div>
@@ -457,6 +475,7 @@ export default function Reports({ stores, business, devices, onEditBill }) {
           billNo={openBill}
           business={business}
           devices={devices}
+          canChange={canChange}
           onEdit={(bill) => {
             setOpenBill(null)
             setShowBills(false)

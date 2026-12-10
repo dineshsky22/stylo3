@@ -63,7 +63,7 @@ export default function Cart({ rows, stock, staff, onUpdate, onRemove }) {
                   <label className={'stylist' + (l.staffId ? '' : ' missing')} title="Every service needs a stylist">
                     <UserRound size={14} />
                     <select value={l.staffId || ''} onChange={(e) => onUpdate(l.key, { staffId: e.target.value })}>
-                      <option value="" disabled>{staff.length ? 'Select stylist *' : 'No stylists - add in Settings'}</option>
+                      <option value="" disabled>{staff.length ? 'Select stylist *' : 'No stylists - add in Staff'}</option>
                       {staff.map((s) => (
                         <option key={s.id} value={s.id}>{s.name}</option>
                       ))}

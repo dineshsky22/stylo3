@@ -1,7 +1,9 @@
 import 'server-only'
 import bcrypt from 'bcryptjs'
 import { prisma } from '../db'
-import { fail } from '../api'
+import { fail, num } from '../api'
+import { roleName } from '../auth'
+import { membershipOtpOn } from './sms'
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 const PHONE_RE = /^[0-9+\-\s()]{6,20}$/
@@ -10,7 +12,15 @@ const str = (v, max) => String(v ?? '').trim().slice(0, max)
 // ---------- Business details ----------
 export async function getBusiness() {
   const b = await prisma.businessSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } })
-  return { name: b.name, tagline: b.tagline, gstin: b.gstin, phone: b.phone, receiptFooter: b.receiptFooter }
+  return {
+    name: b.name,
+    tagline: b.tagline,
+    gstin: b.gstin,
+    phone: b.phone,
+    receiptFooter: b.receiptFooter,
+    // otp: paying with a card needs an OTP sent to the card holder (on when an SMS provider is set in .env)
+    membership: { price: num(b.membershipPrice), value: num(b.membershipValue), months: b.membershipMonths, otp: membershipOtpOn() },
+  }
 }
 
 export async function updateBusiness(body) {
@@ -20,6 +30,17 @@ export async function updateBusiness(body) {
     gstin: str(body.gstin, 15).toUpperCase(),
     phone: str(body.phone, 20),
     receiptFooter: str(body.receiptFooter, 300),
+  }
+  if (body.membership) {
+    const m = body.membership
+    const price = Math.round(Number(m.price) * 100) / 100
+    const value = Math.round(Number(m.value) * 100) / 100
+    const months = Number(m.months) || 0
+    delete m.otp
+    if (!(price > 0) || price > 1000000) fail(400, 'Membership price is not valid')
+    if (!(value >= price) || value > 1000000) fail(400, 'Membership card value must be at least the price')
+    if (!Number.isInteger(months) || months < 0 || months > 120) fail(400, 'Membership validity: 0 to 120 months')
+    Object.assign(data, { membershipPrice: price, membershipValue: value, membershipMonths: months })
   }
   if (!data.name) fail(400, 'Business name is required')
   if (data.gstin && !GSTIN_RE.test(data.gstin)) fail(400, 'GSTIN format is not valid')
@@ -39,20 +60,38 @@ export async function updateStore(id, body) {
   return prisma.store.update({ where: { id }, data, select: { id: true, code: true, name: true, address: true, phone: true } })
 }
 
-// ---------- Stylists ----------
-export const listStaff = () => prisma.staff.findMany({ orderBy: [{ active: 'desc' }, { name: 'asc' }], select: { id: true, name: true, storeId: true, active: true } })
+// ---------- Stylists (Staff page) ----------
+// Every stylist that has not been deleted
+export const listStaff = () =>
+  prisma.staff.findMany({
+    where: { removedAt: null },
+    orderBy: [{ active: 'desc' }, { name: 'asc' }],
+    select: { id: true, name: true, storeId: true, active: true, createdAt: true },
+  })
 
 export async function saveStaff(id, body) {
   const name = str(body.name, 60)
   if (!name) fail(400, 'Stylist name is required')
   const storeId = body.storeId || null
   if (storeId && !(await prisma.store.findUnique({ where: { id: storeId } }))) fail(400, 'Store not found')
+  const same = await prisma.staff.findFirst({ where: { name: { equals: name, mode: 'insensitive' }, removedAt: null, ...(id ? { NOT: { id } } : {}) } })
+  if (same) fail(409, `A stylist named ${same.name} is already there`)
   const data = { name, storeId, active: body.active !== false }
   if (id) {
-    if (!(await prisma.staff.findUnique({ where: { id } }))) fail(404, 'Stylist not found')
+    const s = await prisma.staff.findUnique({ where: { id } })
+    if (!s || s.removedAt) fail(404, 'Stylist not found')
     return prisma.staff.update({ where: { id }, data })
   }
   return prisma.staff.create({ data })
+}
+
+// Delete a stylist. One who is on old bills is only marked as deleted, so those bills still show the name.
+export async function deleteStaff(id) {
+  const s = await prisma.staff.findUnique({ where: { id }, include: { _count: { select: { billLines: true } } } })
+  if (!s || s.removedAt) fail(404, 'Stylist not found')
+  if (s._count.billLines) await prisma.staff.update({ where: { id }, data: { active: false, removedAt: new Date() } })
+  else await prisma.staff.delete({ where: { id } })
+  return { ok: true }
 }
 
 // ---------- Logins (Access page) ----------
@@ -60,7 +99,7 @@ const userDto = (u) => ({
   id: u.id,
   name: u.name,
   username: u.username,
-  role: u.role === 'ADMIN' ? 'admin' : 'employee',
+  role: roleName(u.role),
   storeId: u.storeId,
   active: u.active,
 })
@@ -118,10 +157,11 @@ function checkPassword(pw) {
 }
 
 export async function saveUser(me, id, body) {
-  const role = body.role === 'admin' ? 'ADMIN' : 'EMPLOYEE'
+  const role = body.role === 'admin' ? 'ADMIN' : body.role === 'manager' ? 'MANAGER' : 'EMPLOYEE'
   const name = str(body.name, 60)
   const username = str(body.username, 30).toLowerCase()
-  const storeId = role === 'EMPLOYEE' ? body.storeId || null : null
+  // Employees work at one store; a manager may be given one store or all; admins have all
+  const storeId = role === 'ADMIN' ? null : body.storeId || null
   const active = body.active !== false
   const password = body.password ? String(body.password) : ''
 

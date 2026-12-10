@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, ChevronDown, KeyRound, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import { CalendarDays, ChevronDown, LogOut, Scissors, Settings, ShieldCheck } from 'lucide-react'
 
 // The signed-in person at the top right. Click it for account and admin options.
-export default function ProfileMenu({ user, onChangePassword, onLogout, onShowSettings }) {
+export default function ProfileMenu({ user, onLogout, onShowSettings }) {
   const [open, setOpen] = useState(false)
   const [today] = useState(() =>
     new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
@@ -35,7 +35,7 @@ export default function ProfileMenu({ user, onChangePassword, onLogout, onShowSe
         <span className="user-avatar">{user.name[0]}</span>
         <div className="profile-text">
           <div className="user-name">
-            {user.name} <span className={'role-tag ' + user.role}>{admin ? 'Admin' : 'Staff'}</span>
+            {user.name} <span className={'role-tag ' + user.role}>{admin ? 'Admin' : user.role === 'manager' ? 'Manager' : 'Staff'}</span>
           </div>
           <div className="user-date">
             <CalendarDays size={12} /> {today}
@@ -48,7 +48,7 @@ export default function ProfileMenu({ user, onChangePassword, onLogout, onShowSe
         <div className="profile-menu" role="menu">
           <div className="profile-menu-head">
             <b>{user.name}</b>
-            <span>@{user.username}{user.storeName ? ` · ${user.storeName}` : admin ? ' · All stores' : ''}</span>
+            <span>@{user.username}{user.storeName ? ` · ${user.storeName}` : user.role !== 'employee' ? ' · All stores' : ''}</span>
           </div>
           {admin && (
             <>
@@ -56,7 +56,14 @@ export default function ProfileMenu({ user, onChangePassword, onLogout, onShowSe
                 <ShieldCheck size={16} />
                 <div>
                   <div>Users &amp; access</div>
-                  <small>Create logins, reset passwords, sign out</small>
+                  <small>Logins, passwords (yours too), sign out</small>
+                </div>
+              </Link>
+              <Link href="/staff" className="profile-item" role="menuitem" onClick={() => setOpen(false)}>
+                <Scissors size={16} />
+                <div>
+                  <div>Staff</div>
+                  <small>Stylists: add, edit, delete</small>
                 </div>
               </Link>
               {onShowSettings && (
@@ -64,16 +71,13 @@ export default function ProfileMenu({ user, onChangePassword, onLogout, onShowSe
                   <Settings size={16} />
                   <div>
                     <div>Settings</div>
-                    <small>Business details, stores, stylists</small>
+                    <small>Business details, stores, membership</small>
                   </div>
                 </button>
               )}
               <div className="profile-sep" />
             </>
           )}
-          <button className="profile-item" role="menuitem" onClick={pick(onChangePassword)}>
-            <KeyRound size={16} /> <div>Change my password</div>
-          </button>
           <button className="profile-item danger" role="menuitem" onClick={pick(onLogout)}>
             <LogOut size={16} /> <div>Log out</div>
           </button>

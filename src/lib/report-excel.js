@@ -237,6 +237,9 @@ export async function downloadReportExcel({ data, range, storeName, business, bi
       { k: 'Returns', v: data.returns, d: `${data.returnCount} credit notes` },
       { k: 'Net sales (after returns)', v: data.net, d: '' },
       ...(data.cancelled?.count ? [{ k: 'Cancelled bills (not counted)', v: data.cancelled.amount, d: `${data.cancelled.count} ${data.cancelled.count === 1 ? 'bill' : 'bills'}` }] : []),
+      ...(data.memberships?.sold
+        ? [{ k: 'Membership cards sold (money received)', v: data.memberships.received, d: `${data.memberships.sold} ${data.memberships.sold === 1 ? 'card' : 'cards'}, card value ₹${data.memberships.cardValue.toLocaleString('en-IN')}` }]
+        : []),
     ],
     { title: 'Key figures' },
   ).next

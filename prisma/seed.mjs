@@ -13,7 +13,7 @@ const STORES = [
   { code: 'TVM', name: 'Thiruvanmiyur' },
 ]
 
-// First admin login. Change the password right after the first sign-in (key icon, top right).
+// First admin login. Change the password right after the first sign-in (profile menu > Users & access > Edit).
 const ADMIN = { name: 'Admin', username: 'admin', password: process.env.ADMIN_PASSWORD || 'admin@123' }
 
 async function main() {

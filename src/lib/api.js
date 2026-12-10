@@ -14,13 +14,15 @@ export const fail = (status, message) => {
   throw new ApiError(status, message)
 }
 
-// Wraps a route handler: checks login (and admin role when asked), turns errors into JSON
-export function route(fn, { admin = false, public: isPublic = false } = {}) {
+// Wraps a route handler: checks login (and the role when asked), turns errors into JSON
+// admin: only admins. reports: admins and managers (viewing bills and reports).
+export function route(fn, { admin = false, reports = false, public: isPublic = false } = {}) {
   return async (request, context) => {
     try {
       const user = isPublic ? null : await getCurrentUser()
       if (!isPublic && !user) fail(401, 'Please sign in again')
       if (admin && user.role !== 'admin') fail(403, 'Only the admin can do this')
+      if (reports && !canSeeReports(user)) fail(403, 'Only the admin or a manager can see this')
       const params = context?.params ? await context.params : {}
       const result = await fn({ request, user, params })
       return result instanceof Response ? result : NextResponse.json(result ?? { ok: true })
@@ -45,9 +47,14 @@ export async function readJson(request) {
 // Prisma Decimal -> number
 export const num = (d) => (d === null || d === undefined ? null : Number(d))
 
-// Employees can only work in their own store; admins pick any store
+export const canSeeReports = (user) => user?.role === 'admin' || user?.role === 'manager'
+
+// Employees (and managers given a store) only work in their own store; admins pick any store
 export function resolveStoreId(user, requested) {
-  if (user.role !== 'admin') return user.storeId
+  if (user.role !== 'admin' && user.storeId) return user.storeId
   if (!requested) fail(400, 'Store is required')
   return requested
 }
+
+// Store filter for reports: a manager tied to one store only sees that store
+export const reportStoreId = (user, requested) => (user.role !== 'admin' && user.storeId ? user.storeId : requested || null)

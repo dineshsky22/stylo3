@@ -7,11 +7,11 @@ export async function getSetup(user) {
   const [business, stores, staff] = await Promise.all([
     getBusiness(),
     prisma.store.findMany({
-      where: { active: true, ...(user.role === 'admin' ? {} : { id: user.storeId }) },
+      where: { active: true, ...(user.role !== 'admin' && user.storeId ? { id: user.storeId } : {}) },
       orderBy: { createdAt: 'asc' },
       select: { id: true, code: true, name: true, address: true, phone: true },
     }),
-    prisma.staff.findMany({ where: { active: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, storeId: true } }),
+    prisma.staff.findMany({ where: { active: true, removedAt: null }, orderBy: { name: 'asc' }, select: { id: true, name: true, storeId: true } }),
   ])
   return { user, business, stores, staff }
 }

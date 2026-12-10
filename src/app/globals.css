@@ -1197,7 +1197,7 @@ kbd {
 }
 .mode-tiles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
 }
 .mode-tile {
@@ -2179,6 +2179,10 @@ kbd {
 .role-tag.employee {
   background: var(--surface);
   color: var(--muted);
+}
+.role-tag.manager {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
 }
 
 /* ================= Gender picker ================= */
@@ -3420,4 +3424,418 @@ a.top-btn {
 }
 .receipt .r-address {
   text-wrap: balance;
+}
+
+/* ================= Membership cards ================= */
+.membership-modal.wide {
+  width: 980px;
+}
+.form-grid.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.form-grid.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.text-input.staff-store {
+  width: auto;
+  min-width: 160px;
+}
+.text-input.value-input {
+  font-weight: 700;
+  color: var(--green);
+}
+.text-input.readonly {
+  display: flex;
+  align-items: center;
+  background: var(--bg, #f6f6f6);
+  font-weight: 700;
+  color: var(--green);
+}
+.msell-plan {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.settings-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+/* The card itself (credit-card shape). Solid colours only, so the photo for WhatsApp looks the same. */
+.mcard {
+  width: 400px;
+  max-width: 100%;
+  aspect-ratio: 1.586;
+  border-radius: 16px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #14110d 0%, #2b241b 55%, #3a2f1f 100%);
+  border: 1.5px solid #c99a3c;
+  color: #f6e2a0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: var(--shadow);
+  font-family: inherit;
+}
+.mcard.dim {
+  filter: grayscale(0.8);
+}
+.mcard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.mcard-brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.mcard-word {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #e0b85a;
+  text-transform: uppercase;
+}
+.mcard-tag {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #c9b48a;
+}
+.mcard-kind {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #14110d;
+  background: #e0b85a;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.mcard-mid {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.mcard-value {
+  font-size: 30px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+.mcard-label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #c9b48a;
+  margin-bottom: 10px;
+}
+.mcard-no {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 17px;
+  letter-spacing: 2px;
+  color: #f6e2a0;
+}
+.mcard-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-top: 2px;
+}
+.mcard-qr {
+  width: 104px;
+  height: 104px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 5px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.mcard-qr img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mcard-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #c9b48a;
+}
+
+.mdetail {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.mdetail-left,
+.mdetail-right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.mdetail-left .wa-send {
+  margin: 0;
+}
+.mdetail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.mdetail-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.mstatus {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--muted);
+}
+.mstatus.active {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.mstatus.expired,
+.mstatus.cancelled {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.mstatus.used {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.mbalance {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mbalance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.mbalance-amount {
+  font-size: 26px;
+  font-weight: 800;
+}
+.mbalance-pct {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+.mbalance-pct b {
+  font-size: 22px;
+}
+.mbar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.mbar.sm {
+  height: 6px;
+  width: 110px;
+  margin: 3px 0 1px auto;
+}
+.mbar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s;
+}
+.mbar-fill.high {
+  background: var(--green);
+}
+.mbar-fill.mid {
+  background: var(--amber);
+}
+.mbar-fill.low {
+  background: var(--red);
+}
+.mstats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mstats div {
+  display: flex;
+  flex-direction: column;
+}
+.mtxns td.minus {
+  color: var(--red);
+  font-weight: 600;
+}
+.mtxns td.plus,
+.mplan b.plus {
+  color: var(--green);
+  font-weight: 600;
+}
+.mtxns svg {
+  vertical-align: -2px;
+  color: var(--muted);
+}
+
+.mcheck,
+.msell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.mrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  text-align: left;
+}
+.mrow:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.mrow > svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.mrow-bal {
+  text-align: right;
+}
+.mplan {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--gold-light);
+}
+.mplan .hint {
+  color: #c9b48a;
+}
+.mplan b {
+  font-size: 18px;
+  color: #fff;
+}
+.mplan-arrow {
+  font-size: 20px;
+}
+
+/* Paying with a card in the payment window */
+.mpay {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 4px 26px;
+}
+.mpay-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mpay-row .ref-input {
+  flex: 1;
+  margin: 0;
+}
+.mpay-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mpay-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid var(--border-strong);
+}
+.mpay-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 13px;
+}
+.mpay-test {
+  display: block;
+  color: var(--amber);
+}
+.otp-input {
+  letter-spacing: 4px;
+  font-weight: 700;
+}
+
+.mreport {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+.mreport div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mreport b {
+  font-size: 18px;
+}
+.mpage {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mpage h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+}
+
+@media (max-width: 900px) {
+  .mdetail {
+    grid-template-columns: 1fr;
+  }
+  .mreport {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mplan {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mplan-arrow {
+    display: none;
+  }
+  .form-grid.four,
+  .msell-plan {
+    grid-template-columns: 1fr 1fr;
+  }
+  .form-grid.three {
+    grid-template-columns: 1fr;
+  }
 }

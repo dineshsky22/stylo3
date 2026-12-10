@@ -4,7 +4,7 @@ import { findBill, updateBill } from '@/lib/server/bills'
 export const GET = route(async ({ user, params }) => {
   const bill = await findBill(decodeURIComponent(params.billNo))
   if (!bill) fail(404, 'Bill not found')
-  if (user.role !== 'admin' && bill.storeId !== user.storeId) fail(403, `This bill belongs to ${bill.store}`)
+  if (user.role !== 'admin' && user.storeId && bill.storeId !== user.storeId) fail(403, `This bill belongs to ${bill.store}`)
   return { bill }
 })
 

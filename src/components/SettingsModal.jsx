@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Building2, MapPin, Pencil, Plus, Save, UserRound, X } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Building2, MapPin, Save, X } from 'lucide-react'
 import { api } from '@/lib/client-api'
+import { cardValue, extraPct } from '@/lib/membership'
 
 const TABS = [
   { id: 'business', label: 'Business', icon: Building2 },
   { id: 'stores', label: 'Stores', icon: MapPin },
-  { id: 'staff', label: 'Stylists', icon: UserRound },
 ]
 
 function useFlash() {
@@ -16,6 +16,41 @@ function useFlash() {
   }, [])
   const node = msg && <div className={msg.type === 'ok' ? 'status ok' : 'error'}>{msg.text}</div>
   return [show, node]
+}
+
+// Membership plan: the extra % works out the card value (₹5,000 + 30% = ₹6,500)
+function PlanFields({ plan = {}, onChange }) {
+  // Extra % and card value follow each other: change one and the other is worked out
+  const [pct, setPct] = useState(() => String(extraPct(plan.price, plan.value)))
+  const setPrice = (price) => onChange({ ...plan, price, value: pct === '' ? plan.value : cardValue(price || 0, pct) })
+  const setExtra = (v) => {
+    setPct(v)
+    if (v !== '') onChange({ ...plan, value: cardValue(plan.price || 0, v) })
+  }
+  const setValue = (value) => {
+    if (value !== '') setPct(String(extraPct(plan.price, value)))
+    onChange({ ...plan, value })
+  }
+  return (
+    <div className="form-grid four">
+      <label>
+        <div className="field-label">Customer pays (₹)</div>
+        <input className="text-input" type="number" min="1" value={plan.price ?? ''} onChange={(e) => setPrice(e.target.value)} />
+      </label>
+      <label>
+        <div className="field-label">Extra (%)</div>
+        <input className="text-input" type="number" min="0" max="200" step="any" value={pct} onChange={(e) => setExtra(e.target.value)} />
+      </label>
+      <label>
+        <div className="field-label">Card value to use (₹)</div>
+        <input className="text-input value-input" type="number" min="1" step="any" value={plan.value ?? ''} onChange={(e) => setValue(e.target.value)} />
+      </label>
+      <label>
+        <div className="field-label">Default validity (months)</div>
+        <input className="text-input" type="number" min="0" max="120" value={plan.months ?? 0} onChange={(e) => onChange({ ...plan, months: e.target.value })} />
+      </label>
+    </div>
+  )
 }
 
 // ---------- Business ----------
@@ -64,6 +99,10 @@ function BusinessTab({ business, onSaved }) {
         </label>
       </div>
       <div className="hint">Bills show &quot;TAX INVOICE&quot; with the GSTIN when a GSTIN is entered, otherwise &quot;INVOICE&quot;.</div>
+
+      <h4 className="settings-sub">Membership card</h4>
+      <PlanFields plan={form.membership} onChange={(membership) => setForm({ ...form, membership })} />
+      <div className="hint">These are the defaults when selling a card. Cards already sold keep their value and expiry date.</div>
       <button className="btn primary lg" disabled={busy} onClick={save}><Save size={16} /> Save</button>
     </div>
   )
@@ -114,76 +153,6 @@ function StoreRow({ store, onSaved }) {
   )
 }
 
-// ---------- Stylists ----------
-function StaffTab({ stores }) {
-  const [list, setList] = useState([])
-  const [editing, setEditing] = useState(null)
-  const [flash, flashNode] = useFlash()
-  const load = useCallback(() => api('/api/staff').then((d) => setList(d.staff)).catch((e) => flash('error', e.message)), [flash])
-  useEffect(() => {
-    load()
-  }, [load])
-
-  const save = async () => {
-    try {
-      if (editing.id) await api(`/api/staff/${editing.id}`, { method: 'PATCH', body: editing })
-      else await api('/api/staff', { method: 'POST', body: editing })
-      flash('ok', `${editing.name} saved`)
-      setEditing(null)
-      load()
-    } catch (e) {
-      flash('error', e.message)
-    }
-  }
-  const storeName = (id) => stores.find((s) => s.id === id)?.name || 'All stores'
-
-  return (
-    <div className="settings-form">
-      {flashNode}
-      {editing ? (
-        <div className="settings-card">
-          <div className="form-grid">
-            <label>
-              <div className="field-label">Stylist name *</div>
-              <input className="text-input" autoFocus value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-            </label>
-            <label>
-              <div className="field-label">Works at</div>
-              <select className="text-input" value={editing.storeId || ''} onChange={(e) => setEditing({ ...editing, storeId: e.target.value || null })}>
-                <option value="">All stores</option>
-                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </label>
-          </div>
-          <label className="toggle-row">
-            <div className="toggle-label">Active (shown in the stylist list)</div>
-            <input type="checkbox" className="switch" checked={editing.active !== false} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} />
-          </label>
-          <div className="form-actions">
-            <button className="btn outline" onClick={() => setEditing(null)}>Cancel</button>
-            <button className="btn primary grow" onClick={save}><Save size={16} /> Save stylist</button>
-          </div>
-        </div>
-      ) : (
-        <button className="btn soft" onClick={() => setEditing({ name: '', storeId: null, active: true })}><Plus size={16} /> Add stylist</button>
-      )}
-      {list.length === 0 && !editing && <div className="hint">No stylists yet. Add the stylists so they can be picked on each service.</div>}
-      <div className="settings-list">
-        {list.map((s) => (
-          <div key={s.id} className={'settings-item' + (s.active ? '' : ' inactive')}>
-            <span className="user-avatar sm">{s.name[0]}</span>
-            <div className="grow">
-              <b>{s.name}</b>
-              <div className="hint">{storeName(s.storeId)}{s.active ? '' : ' · Inactive'}</div>
-            </div>
-            <button className="btn ghost sm" onClick={() => setEditing(s)}><Pencil size={14} /> Edit</button>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export default function SettingsModal({ business, stores, onBusinessSaved, onStoreSaved, onClose }) {
   const [tab, setTab] = useState('business')
   return (
@@ -209,7 +178,6 @@ export default function SettingsModal({ business, stores, onBusinessSaved, onSto
             {stores.map((s) => <StoreRow key={s.id} store={s} onSaved={onStoreSaved} />)}
           </div>
         )}
-        {tab === 'staff' && <StaffTab stores={stores} />}
       </div>
     </div>
   )

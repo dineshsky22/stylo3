@@ -7,7 +7,11 @@ export const PAYMENT_MODES = [
   { id: 'card', name: 'Card' },
   { id: 'upi', name: 'UPI' },
   { id: 'wallet', name: 'Wallet' },
+  { id: 'membership', name: 'Membership' },
 ]
+
+// Ways a membership card itself can be paid for
+export const MEMBERSHIP_SALE_MODES = ['cash', 'card', 'upi']
 
 export const GENDERS = [
   { id: 'male', name: 'Male' },

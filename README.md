@@ -36,8 +36,17 @@ Everything else is entered in the app by the admin: **Settings** for business de
 
 The server enforces every rule below on each API call. Hiding a button is not the only protection.
 
-- **Employee**: billing, customers, held bills, and returns, at their own store only.
-- **Admin**: everything an employee can do at any store, plus reports, items/prices/stock, and devices.
+- **Employee**: billing, customers, held bills, returns and membership cards, at their own store only.
+- **Manager**: everything an employee can do, plus seeing every bill and the reports, and downloading Excel. Cannot edit or cancel bills, or change items, prices, settings or logins. A manager can be given one store or all stores.
+- **Admin**: everything, at any store: reports, editing and cancelling bills, items/prices/stock, devices, settings and logins.
+
+## Membership cards
+
+- The customer pays the plan price (default ₹5,000) and can spend up to the card value (default ₹6,500). Price, value and validity are set in **Settings → Business**.
+- **Membership** at the top of the billing screen sells a card and checks any card: balance, % used, and every bill it paid. The card picture can be sent on WhatsApp or saved for printing.
+- The QR code on the card opens `/m/<card number>` (staff sign in first). A barcode scanner at the counter opens the card too.
+- OTP is switched off for now: the cashier picks the card and the amount is taken off it. To switch it on, set `SMS_PROVIDER` and its key in `.env` (see `.env.example`) and restart. Paying a bill with the card then sends a 6-digit OTP to the card holder's mobile, and the bill saves only after the OTP is checked.
+- Cancelling a bill puts the card money back on the card. The admin can cancel a card that was never used.
 
 ## How it is built
 

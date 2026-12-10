@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/db'
-import { createSession } from '@/lib/auth'
+import { createSession, roleName } from '@/lib/auth'
 import { fail, readJson, route } from '@/lib/api'
 
 // Slow down password guessing: 5 wrong tries locks that username for 1 minute (per server process)
@@ -32,7 +32,7 @@ export const POST = route(
     attempts.delete(username)
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
     await createSession(user.id)
-    return { ok: true, role: user.role === 'ADMIN' ? 'admin' : 'employee' }
+    return { ok: true, role: roleName(user.role) }
   },
   { public: true },
 )
