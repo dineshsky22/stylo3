@@ -3,7 +3,7 @@
 // demo employee logins (preethi, karthik); hidden sample items; placeholder GSTIN, phone and addresses.
 // Keeps: the two stores, the admin login and the services & products list from the salon's sheet.
 // Bill numbers start again from TVM-00001.
-// Run: node prisma/clear-sample-data.mjs --yes
+// Run: npx tsx prisma/clear-sample-data.mjs --yes
 import 'dotenv/config'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client.ts'

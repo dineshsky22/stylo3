@@ -20,7 +20,8 @@ export async function createSession(userId) {
   const store = await cookies()
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    // HTTPS only in production. ALLOW_HTTP=true lets it run on http://IP:port until the site has a domain.
+    secure: process.env.NODE_ENV === 'production' && process.env.ALLOW_HTTP !== 'true',
     sameSite: 'lax',
     path: '/',
     expires: expiresAt,

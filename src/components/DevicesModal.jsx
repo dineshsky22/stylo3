@@ -124,7 +124,10 @@ export default function DevicesModal({ devices, lastScan, onClose }) {
             <>
               {!serialSupported && (
                 <div className="device-warn">
-                  <AlertTriangle size={16} /> This browser cannot connect to printers directly. Open the app in Google Chrome or Microsoft Edge.
+                  <AlertTriangle size={16} />{' '}
+                  {typeof window !== 'undefined' && !window.isSecureContext
+                    ? 'Direct printing needs the site on https://. Until then use "Browser print".'
+                    : 'This browser cannot connect to printers directly. Open the app in Google Chrome or Microsoft Edge.'}
                 </div>
               )}
               <div className="device-actions">

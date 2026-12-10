@@ -3,7 +3,7 @@
 // - Bill numbers start again from TVM-00001.
 // - Keeps items, stock, stylists, logins, stores and settings.
 // A JSON backup of everything removed is written first.
-// Run: node prisma/reset-bills.mjs --yes [backup-folder]
+// Run: npx tsx prisma/reset-bills.mjs --yes [backup-folder]
 import 'dotenv/config'
 import fs from 'node:fs'
 import path from 'node:path'

@@ -22,7 +22,7 @@ First login: **admin / admin@123**. Change it straight away with the key icon at
 
 Everything else is entered in the app by the admin: **Settings** for business details, GSTIN, store addresses and stylists; **Access** for logins (create admins or staff, reset passwords, disable, sign out, delete); **Items** for services, products, prices and stock. The app has no sample data.
 
-`node prisma/clear-sample-data.mjs --yes` removes all bills, customers, stylists and test logins. It was run once before handing over, and it is only meant for clearing test data.
+`npx tsx prisma/clear-sample-data.mjs --yes` removes all bills, customers, stylists and test logins. It was run once before handing over, and it is only meant for clearing test data.
 
 ## Services & products list
 

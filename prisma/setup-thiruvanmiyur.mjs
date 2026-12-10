@@ -3,7 +3,7 @@
 //   Old bills keep their numbers (KAL-00001); new bills continue as TVM-00002, TVM-00003, ...
 // - Valasaravakkam (VAL) is removed. If it already has bills it is only hidden, so the bills stay.
 // - Adds the salon's stylists.
-// Safe to run more than once. Run: node prisma/setup-thiruvanmiyur.mjs
+// Safe to run more than once. Run: npx tsx prisma/setup-thiruvanmiyur.mjs
 import 'dotenv/config'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client.ts'
